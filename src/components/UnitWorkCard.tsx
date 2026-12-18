@@ -146,14 +146,15 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
     }
   };
 
-  const beforePhotos = unit.photos.filter((p) => p.type === 'before');
-  const afterPhotos = unit.photos.filter((p) => p.type === 'after');
+  const safePhotos = Array.isArray(unit.photos) ? unit.photos : [];
+  const beforePhotos = safePhotos.filter((p) => p.type === 'before');
+  const afterPhotos = safePhotos.filter((p) => p.type === 'after');
 
   const handleDeletePhoto = (photoId: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
     }
-    const updated = unit.photos.filter((p) => p.id !== photoId);
+    const updated = safePhotos.filter((p) => p.id !== photoId);
     onUpdateUnit({
       ...unit,
       photos: updated,
@@ -231,7 +232,7 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#2c2c2e] border border-[#3a3a3c] text-white shadow-sm">
               <Camera className="w-3.5 h-3.5 text-[#0a84ff]" />
-              <span>{unit.photos.length} Total {unit.photos.length === 1 ? 'Photo' : 'Photos'}</span>
+              <span>{safePhotos.length} Total {safePhotos.length === 1 ? 'Photo' : 'Photos'}</span>
               <span className="text-[#8e8e93]">·</span>
               <span className="text-[#ff453a]">{beforePhotos.length} Before</span>
               <span className="text-[#8e8e93]">/</span>
@@ -242,7 +243,7 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0a84ff]/15 border border-[#0a84ff]/30 text-[#0a84ff] font-mono shadow-sm">
                 <Clock className="w-3 h-3" />
                 <span>
-                  {formatTime12h(unit.startTime)} – {unit.endTime ? formatTime12h(unit.endTime, true) : 'Active'}
+                  {formatTime12h(unit.startTime)} – {unit.endTime ? formatTime12h(unit.endTime) : 'Active'}
                 </span>
                 {unitDuration.durationHours > 0 && (
                   <span className="text-white/80 font-normal">({unitDuration.formattedDuration})</span>
@@ -347,7 +348,7 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
 
             <div className="flex items-center justify-between gap-1 mt-1">
               <div className="text-[15px] font-extrabold text-white font-mono">
-                {unit.endTime ? formatTime12h(unit.endTime, true) : <span className="text-[#636366] text-[13px] font-normal">--:--</span>}
+                {unit.endTime ? formatTime12h(unit.endTime) : <span className="text-[#636366] text-[13px] font-normal">--:--</span>}
               </div>
               <input
                 type="time"

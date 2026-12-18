@@ -21,12 +21,19 @@ export function formatShortDate(dateStr: string): string {
   });
 }
 
-export function formatTime12h(timeStr?: string | null, isClockOut: boolean = false): string {
-  if (!timeStr || !timeStr.trim()) return '--:--';
+export function formatTime12h(timeStr?: string | null, _isClockOut: boolean = false): string {
+  if (!timeStr || typeof timeStr !== 'string' || !timeStr.trim()) return '--:--';
   const trimmed = timeStr.trim();
 
   // If already in 12-hour AM/PM format, normalize spacing and return
   if (/am|pm/i.test(trimmed)) {
+    const match = trimmed.match(/^(\d{1,2}):(\d{2})\s*(am|pm)$/i);
+    if (match) {
+      const h12 = parseInt(match[1], 10);
+      const min = match[2];
+      const per = match[3].toUpperCase();
+      return `${h12}:${min} ${per}`;
+    }
     return trimmed.replace(/([0-9])([a-zA-Z])/g, '$1 $2').toUpperCase();
   }
 
@@ -35,13 +42,9 @@ export function formatTime12h(timeStr?: string | null, isClockOut: boolean = fal
 
   const h = parseInt(parts[0], 10);
   const m = parseInt(parts[1], 10);
-  if (isNaN(h) || isNaN(m)) return trimmed;
+  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return trimmed;
 
-  let period = h >= 12 ? 'PM' : 'AM';
-  // If this is clock out time and entered as 1-7 (e.g. 5:00 pm finish), format as PM
-  if (isClockOut && h >= 1 && h <= 7) {
-    period = 'PM';
-  }
+  const period = h >= 12 ? 'PM' : 'AM';
   const hour12 = h % 12 || 12;
   const minStr = String(m).padStart(2, '0');
   return `${hour12}:${minStr} ${period}`;
@@ -103,7 +106,7 @@ export function calculateUnitDuration(
     return { durationHours: 0, formattedDuration: '' };
   }
 
-  const parseToMinutes = (t: string, isEnd: boolean): number => {
+  const parseToMinutes = (t: string): number => {
     const trimmed = t.trim();
     const isPm = /pm/i.test(trimmed);
     const isAm = /am/i.test(trimmed);
@@ -113,12 +116,11 @@ export function calculateUnitDuration(
     const m = parts[1] || 0;
     if (isPm && h < 12) h += 12;
     if (isAm && h === 12) h = 0;
-    if (!isPm && !isAm && isEnd && h >= 1 && h <= 7) h += 12;
     return h * 60 + m;
   };
 
-  const startMin = parseToMinutes(startTime, false);
-  let endMin = parseToMinutes(endTime, true);
+  const startMin = parseToMinutes(startTime);
+  let endMin = parseToMinutes(endTime);
   if (endMin < startMin) {
     endMin += 24 * 60;
   }

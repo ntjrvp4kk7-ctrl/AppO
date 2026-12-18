@@ -13,8 +13,61 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-neutral-900 text-neutral-100 antialiased selection:bg-amber-500 selection:text-neutral-950 font-sans">
-    <div id="root"></div>
+  <body
+    style="background-color: #000000; color: #f2f2f7; margin: 0; min-height: 100vh;"
+    class="bg-black text-neutral-100 antialiased selection:bg-amber-500 selection:text-neutral-950 font-sans"
+  >
+    <div id="root">
+      <div
+        id="fieldlog-boot-splash"
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000000;color:#f2f2f7;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:24px;text-align:center;"
+      >
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;">FieldLog</div>
+        <div id="fieldlog-boot-status" style="font-size:13px;color:#8e8e93;margin-top:6px;">
+          Loading your work logs...
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var reloadedKey = 'fieldlog_chunk_reload_ts';
+        function recoverFromLoadFailure() {
+          try {
+            var last = Number(sessionStorage.getItem(reloadedKey) || '0');
+            if (Date.now() - last > 10000) {
+              sessionStorage.setItem(reloadedKey, String(Date.now()));
+              var u = new URL(window.location.href);
+              u.searchParams.set('v', String(Date.now()));
+              window.location.replace(u.toString());
+              return;
+            }
+          } catch (e) {}
+          var statusEl = document.getElementById('fieldlog-boot-status');
+          if (statusEl) {
+            statusEl.innerHTML =
+              'Could not load app assets. <button onclick="window.location.reload()" style="margin-left:8px;padding:6px 12px;border-radius:8px;border:none;background:#0a84ff;color:#fff;font-weight:600;cursor:pointer;">Tap to Reload</button>';
+          }
+        }
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (!document.getElementById('fieldlog-boot-splash')) return;
+            var target = ev && ev.target;
+            if (!target || (target.tagName !== 'SCRIPT' && target.tagName !== 'LINK')) return;
+            var src = target.src || target.href || '';
+            if (src && src.indexOf(window.location.origin) === 0) {
+              recoverFromLoadFailure();
+            }
+          },
+          true
+        );
+        setTimeout(function () {
+          if (document.getElementById('fieldlog-boot-splash')) {
+            recoverFromLoadFailure();
+          }
+        }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

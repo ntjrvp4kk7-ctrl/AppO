@@ -52,14 +52,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenTutorial,
   onDeleteAccount,
 }) => {
-  if (!isOpen) return null;
-
   const [form, setForm] = useState<UserAccount>({ ...profile });
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showSnapshots, setShowSnapshots] = useState(false);
   const [snapshots, setSnapshots] = useState<WorkLogSnapshot[]>(() => getSavedSnapshots());
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setForm({ ...profile });
+      setSnapshots(getSavedSnapshots());
+      setShowClearConfirm(false);
+      setShowDeleteAccountConfirm(false);
+    }
+  }, [isOpen, profile]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -94,19 +94,127 @@ export async function deleteAccountAndResetData(token: string | null): Promise<v
 }
 
 /**
+ * Helper to determine if a daily log represents a non-working day
+ */
+export function isDayOffLog(log?: DailyWorkLog | null): boolean {
+  if (!log) return true;
+  if (log.didNotWork) return true;
+  const totalHrs = Number(log.time?.totalHours) || 0;
+  const unitCount = Array.isArray(log.units) ? log.units.length : 0;
+  return totalHrs === 0 && unitCount === 0;
+}
+
+/**
+ * Defensive sanitizer so malformed/older stored logs never crash React rendering
+ */
+export function sanitizeLog(raw: any): DailyWorkLog | null {
+  if (!raw || typeof raw !== 'object' || typeof raw.date !== 'string' || !raw.date.trim()) {
+    return null;
+  }
+
+  const didNotWork = Boolean(raw.didNotWork);
+  const rawTime = raw.time && typeof raw.time === 'object' ? raw.time : {};
+  const startTime = typeof rawTime.startTime === 'string' ? rawTime.startTime : didNotWork ? '' : '07:30';
+  const endTime = typeof rawTime.endTime === 'string' ? rawTime.endTime : didNotWork ? '' : '16:00';
+  const lunchDeductionMinutes = Number.isFinite(Number(rawTime.lunchDeductionMinutes))
+    ? Number(rawTime.lunchDeductionMinutes)
+    : didNotWork
+    ? 0
+    : 30;
+  const totalHours = didNotWork
+    ? 0
+    : Number.isFinite(Number(rawTime.totalHours))
+    ? Number(rawTime.totalHours)
+    : calculateHours(startTime, endTime, lunchDeductionMinutes).totalHours;
+  const overtimeHours = didNotWork
+    ? 0
+    : Number.isFinite(Number(rawTime.overtimeHours))
+    ? Number(rawTime.overtimeHours)
+    : Math.max(0, Math.round((totalHours - 8) * 100) / 100);
+
+  const safeUnits: UnitWork[] = didNotWork
+    ? []
+    : Array.isArray(raw.units)
+    ? raw.units
+        .filter((u: any) => u && typeof u === 'object')
+        .map((u: any, idx: number) => ({
+          id: typeof u.id === 'string' && u.id ? u.id : `unit-${raw.date}-${idx}`,
+          unitNumber: typeof u.unitNumber === 'string' ? u.unitNumber : String(u.unitNumber || ''),
+          paintColor: typeof u.paintColor === 'string' ? u.paintColor : '',
+          notes: typeof u.notes === 'string' ? u.notes : '',
+          photos: Array.isArray(u.photos)
+            ? u.photos
+                .filter((p: any) => p && typeof p === 'object' && typeof p.dataUrl === 'string')
+                .map((p: any, pIdx: number) => ({
+                  id: typeof p.id === 'string' && p.id ? p.id : `photo-${idx}-${pIdx}`,
+                  dataUrl: p.dataUrl,
+                  type: p.type === 'after' ? 'after' : 'before',
+                  timestamp: typeof p.timestamp === 'string' ? p.timestamp : new Date().toISOString(),
+                  caption: typeof p.caption === 'string' ? p.caption : undefined,
+                }))
+            : [],
+          isCompleted: Boolean(u.isCompleted),
+          startTime: typeof u.startTime === 'string' ? u.startTime : undefined,
+          endTime: typeof u.endTime === 'string' ? u.endTime : undefined,
+          timerRunning: Boolean(u.timerRunning),
+          timerStartedAt: typeof u.timerStartedAt === 'number' ? u.timerStartedAt : undefined,
+        }))
+    : [];
+
+  const status: DailyWorkLog['status'] =
+    raw.status === 'Approved' || raw.status === 'Submitted' || raw.status === 'Draft'
+      ? raw.status
+      : 'Draft';
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : `log-${raw.date}`,
+    date: raw.date.slice(0, 10),
+    time: {
+      startTime,
+      endTime,
+      lunchDeductionMinutes,
+      totalHours,
+      overtimeHours,
+    },
+    units: safeUnits,
+    status,
+    didNotWork: didNotWork || undefined,
+    supervisorSignature:
+      raw.supervisorSignature && typeof raw.supervisorSignature === 'object'
+        ? {
+            signedBy: String(raw.supervisorSignature.signedBy || ''),
+            signedAt: String(raw.supervisorSignature.signedAt || new Date().toISOString()),
+          }
+        : undefined,
+  };
+}
+
+export function sanitizeLogs(rawLogs: unknown): DailyWorkLog[] {
+  if (!Array.isArray(rawLogs)) return [];
+  const result: DailyWorkLog[] = [];
+  for (const item of rawLogs) {
+    const clean = sanitizeLog(item);
+    if (clean) result.push(clean);
+  }
+  return result;
+}
+
+/**
  * Check if logs contain the unwanted dummy demo units (Unit 304, Unit 306, etc.)
  */
 export function isDemoData(logs: DailyWorkLog[]): boolean {
   if (!Array.isArray(logs) || logs.length === 0) return false;
   return logs.some((l) =>
+    Array.isArray(l?.units) &&
     l.units.some(
       (u) =>
-        u.unitNumber === 'Unit 304' ||
-        u.unitNumber === 'Unit 306' ||
-        u.unitNumber === 'Unit 212' ||
-        u.unitNumber === 'Unit 108' ||
-        (u.notes && u.notes.includes('20min hot mud, sanded, rolled paint')) ||
-        (u.notes && u.notes.includes('Touched up scuffs in hallway'))
+        u &&
+        (u.unitNumber === 'Unit 304' ||
+          u.unitNumber === 'Unit 306' ||
+          u.unitNumber === 'Unit 212' ||
+          u.unitNumber === 'Unit 108' ||
+          (typeof u.notes === 'string' && u.notes.includes('20min hot mud, sanded, rolled paint')) ||
+          (typeof u.notes === 'string' && u.notes.includes('Touched up scuffs in hallway')))
     )
   );
 }
@@ -199,20 +307,34 @@ export function scanAndRecoverLegacyData(): DailyWorkLog[] | null {
 }
 
 export function syncTBRRabbitBizWeek(currentLogs: DailyWorkLog[]): DailyWorkLog[] {
-  let updated = [...currentLogs];
+  const safeCurrent = sanitizeLogs(currentLogs);
+  const updated = [...safeCurrent];
   for (const tbrLog of TBRRABBITBIZ_WEEK_LOGS) {
     const idx = updated.findIndex((l) => l.date === tbrLog.date);
     if (idx >= 0) {
+      if (updated[idx].didNotWork) {
+        continue;
+      }
       if (tbrLog.date === '2026-10-26') {
-        const existingUnits = updated[idx].units || [];
-        const unit1324 = existingUnits.find((u) => u.unitNumber.includes('1324'));
-        if (unit1324) {
-          unit1324.unitNumber = '1324 2 Bedroom / Olympus';
-          if (!unit1324.notes || !unit1324.notes.includes('Olympus')) {
-            unit1324.notes = '1324 2 Bedroom / Olympus. ' + (unit1324.notes || 'Found small holes/drywall damage, patched with mud, sanded smooth, rolled paint, cleaned floors.');
-          }
+        const existingUnits = Array.isArray(updated[idx].units) ? [...updated[idx].units] : [];
+        const unit1324Idx = existingUnits.findIndex(
+          (u) => typeof u?.unitNumber === 'string' && u.unitNumber.includes('1324')
+        );
+        if (unit1324Idx >= 0) {
+          const existingUnit = existingUnits[unit1324Idx];
+          existingUnits[unit1324Idx] = {
+            ...existingUnit,
+            unitNumber: '1324 2 Bedroom / Olympus',
+            notes:
+              !existingUnit.notes || !existingUnit.notes.includes('Olympus')
+                ? '1324 2 Bedroom / Olympus. ' +
+                  (existingUnit.notes ||
+                    'Found small holes/drywall damage, patched with mud, sanded smooth, rolled paint, cleaned floors.')
+                : existingUnit.notes,
+          };
+          updated[idx] = { ...updated[idx], units: existingUnits };
         } else {
-          updated[idx].units = [...tbrLog.units, ...existingUnits];
+          updated[idx] = { ...updated[idx], units: [...tbrLog.units, ...existingUnits] };
         }
       } else {
         if (!updated[idx].units || updated[idx].units.length === 0) {
@@ -234,14 +356,15 @@ export function getStoredLogs(): DailyWorkLog[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
+        const sanitized = sanitizeLogs(parsed);
         // If it was overwritten by the demo button, automatically replace with TBRRABBITBIZ week
-        if (isDemoData(parsed)) {
+        if (isDemoData(sanitized)) {
           console.warn('Detected unwanted demo data; replacing with TBRRABBITBIZ week.');
           saveStoredLogs(TBRRABBITBIZ_WEEK_LOGS, 'Automatic recovery of TBRRABBITBIZ week');
           return TBRRABBITBIZ_WEEK_LOGS;
         }
-        if (parsed.length > 0) {
-          const synced = syncTBRRabbitBizWeek(parsed);
+        if (sanitized.length > 0) {
+          const synced = syncTBRRabbitBizWeek(sanitized);
           saveStoredLogs(synced, 'Synced TBRRABBITBIZ work week');
           return synced;
         }
@@ -254,7 +377,7 @@ export function getStoredLogs(): DailyWorkLog[] {
   // Check legacy keys
   const legacy = scanAndRecoverLegacyData();
   if (legacy && legacy.length > 0) {
-    const synced = syncTBRRabbitBizWeek(legacy);
+    const synced = syncTBRRabbitBizWeek(sanitizeLogs(legacy));
     saveStoredLogs(synced, 'Recovered from previous version and synced');
     return synced;
   }
@@ -316,8 +439,9 @@ export function saveStoredLogs(logs: DailyWorkLog[], reason = 'Save'): void {
 export async function getStoredLogsAsync(): Promise<DailyWorkLog[]> {
   try {
     const idbLogs = await idbGet<DailyWorkLog[]>(STORAGE_KEY_LOGS);
-    if (Array.isArray(idbLogs) && idbLogs.length > 0 && !isDemoData(idbLogs)) {
-      return syncTBRRabbitBizWeek(idbLogs);
+    const sanitized = sanitizeLogs(idbLogs);
+    if (sanitized.length > 0 && !isDemoData(sanitized)) {
+      return syncTBRRabbitBizWeek(sanitized);
     }
   } catch (err) {
     console.warn('IndexedDB read fallback to localStorage', err);
@@ -447,9 +571,10 @@ export async function fetchLogsFromServer(): Promise<DailyWorkLog[] | null> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data.logs) && data.logs.length > 0 && !isDemoData(data.logs)) {
-        saveStoredLogs(data.logs, 'Fetched from server account');
-        return data.logs;
+      const sanitized = sanitizeLogs(data.logs);
+      if (sanitized.length > 0 && !isDemoData(sanitized)) {
+        saveStoredLogs(sanitized, 'Fetched from server account');
+        return sanitized;
       }
     }
   } catch (err) {
@@ -479,24 +604,25 @@ export function generateBossEmailContent(
       month: 'numeric',
       day: 'numeric',
     });
-    if (log) {
-      totalHours += log.time.totalHours;
-      totalOt += log.time.overtimeHours;
+    if (log && !isDayOffLog(log)) {
+      totalHours += log.time.totalHours || 0;
+      totalOt += log.time.overtimeHours || 0;
 
-      log.units.forEach((u) => {
-        const beforeCount = u.photos.filter((p) => p.type === 'before').length;
-        const afterCount = u.photos.filter((p) => p.type === 'after').length;
+      (log.units || []).forEach((u) => {
+        const photos = Array.isArray(u.photos) ? u.photos : [];
+        const beforeCount = photos.filter((p) => p.type === 'before').length;
+        const afterCount = photos.filter((p) => p.type === 'after').length;
         const unitTimeStr = u.startTime
-          ? ` (Arrived: ${formatTime12h(u.startTime)} – Left: ${formatTime12h(u.endTime, true)})`
+          ? ` (Arrived: ${formatTime12h(u.startTime)} – Left: ${formatTime12h(u.endTime)})`
           : '';
         unitSummaries.push(
           `• [${dateStr}] ${u.unitNumber}${unitTimeStr}: ${u.paintColor || 'Standard'} | ${u.notes || 'Patched and painted'} (${beforeCount} before pics, ${afterCount} after pics)`
         );
       });
 
-      return `${day}: ${formatTime12h(log.time.startTime)} - ${formatTime12h(log.time.endTime, true)} (${log.time.totalHours.toFixed(1)} hrs) • ${u_count(log.units.length)}`;
+      return `${day}: ${formatTime12h(log.time.startTime)} - ${formatTime12h(log.time.endTime)} (${(log.time.totalHours || 0).toFixed(1)} hrs) • ${u_count((log.units || []).length)}`;
     }
-    return `${day}: Off`;
+    return log?.didNotWork ? `${day}: Did Not Work (0.0 hrs)` : `${day}: Off`;
   });
 
   function u_count(count: number) {

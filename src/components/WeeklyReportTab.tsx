@@ -112,13 +112,16 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
 
   dates.forEach((dateStr) => {
     const log = logs.find((l) => l.date === dateStr);
-    if (log) {
-      totalHours += log.time.totalHours;
-      totalRegular += Math.min(8, log.time.totalHours);
-      totalOvertime += log.time.overtimeHours;
-      totalUnitsCount += log.units.length;
-      log.units.forEach((u) => {
-        totalPhotosCount += u.photos.length;
+    if (log && !log.didNotWork) {
+      const hrs = Number(log.time?.totalHours) || 0;
+      const ot = Number(log.time?.overtimeHours) || 0;
+      const safeUnits = Array.isArray(log.units) ? log.units : [];
+      totalHours += hrs;
+      totalRegular += Math.min(8, hrs);
+      totalOvertime += ot;
+      totalUnitsCount += safeUnits.length;
+      safeUnits.forEach((u) => {
+        totalPhotosCount += Array.isArray(u.photos) ? u.photos.length : 0;
       });
     }
   });
@@ -510,9 +513,10 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
             const dayName = dayObj.toLocaleDateString('en-US', { weekday: 'short' });
             const monthDay = dayObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-            const hours = log?.time.totalHours || 0;
-            const units = log?.units || [];
-            const hasActivity = hours > 0 || units.length > 0;
+            const isDayOff = Boolean(log?.didNotWork);
+            const hours = isDayOff ? 0 : Number(log?.time?.totalHours) || 0;
+            const units = isDayOff ? [] : Array.isArray(log?.units) ? log.units : [];
+            const hasActivity = !isDayOff && (hours > 0 || units.length > 0);
 
             return (
               <div key={dateStr} className="transition-colors">
@@ -524,7 +528,11 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-9 h-9 rounded-full flex flex-col items-center justify-center text-center font-mono-numbers ${
-                        hasActivity ? 'bg-[#0a84ff]/20 text-[#0a84ff]' : 'bg-[#2c2c2e] text-[#8e8e93]'
+                        hasActivity
+                          ? 'bg-[#0a84ff]/20 text-[#0a84ff]'
+                          : isDayOff
+                          ? 'bg-[#ff9f0a]/15 text-[#ff9f0a]'
+                          : 'bg-[#2c2c2e] text-[#8e8e93]'
                       }`}
                     >
                       <span className="text-[10px] font-bold leading-none">{dayName.slice(0, 3)}</span>
@@ -534,17 +542,25 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-[15px] font-semibold text-white">{monthDay}</span>
-                        {log?.status === 'Approved' && (
-                          <span className="text-[10px] font-bold text-[#30d158] bg-[#30d158]/15 px-1.5 py-0.2 rounded">
-                            Approved
+                        {isDayOff ? (
+                          <span className="text-[10px] font-bold text-[#ff9f0a] bg-[#ff9f0a]/15 px-1.5 py-0.2 rounded">
+                            Did Not Work
                           </span>
+                        ) : (
+                          log?.status === 'Approved' && (
+                            <span className="text-[10px] font-bold text-[#30d158] bg-[#30d158]/15 px-1.5 py-0.2 rounded">
+                              Approved
+                            </span>
+                          )
                         )}
                       </div>
                       <span className="text-[11px] text-[#8e8e93]">
                         {hasActivity
-                          ? `${formatTime12h(log?.time.startTime)} – ${formatTime12h(log?.time.endTime, true)} • ${units.length} unit${
+                          ? `${formatTime12h(log?.time?.startTime)} – ${formatTime12h(log?.time?.endTime)} • ${units.length} unit${
                               units.length === 1 ? '' : 's'
                             }`
+                          : isDayOff
+                          ? 'Did Not Work • 0.0 hrs'
                           : 'Off Duty'}
                       </span>
                     </div>
@@ -571,11 +587,11 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                         <div className="flex items-center gap-2 text-[#8e8e93]">
                           <Clock className="w-3.5 h-3.5" />
                           <span>
-                            {formatTime12h(log.time.startTime)} to {formatTime12h(log.time.endTime, true)} ({log.time.lunchDeductionMinutes}m lunch)
+                            {formatTime12h(log.time.startTime)} to {formatTime12h(log.time.endTime)} ({(log.time.lunchDeductionMinutes ?? 30) === 0 ? 'No' : `${log.time.lunchDeductionMinutes ?? 30}m`} lunch)
                           </span>
                         </div>
                         <span className="font-bold text-white font-mono-numbers">
-                          {log.time.totalHours.toFixed(1)} net hrs
+                          {(Number(log.time.totalHours) || 0).toFixed(1)} net hrs
                         </span>
                       </div>
                     )}
@@ -588,8 +604,9 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                         </span>
 
                         {units.map((unit) => {
-                          const before = unit.photos.filter((p) => p.type === 'before');
-                          const after = unit.photos.filter((p) => p.type === 'after');
+                          const safePhotos = Array.isArray(unit.photos) ? unit.photos : [];
+                          const before = safePhotos.filter((p) => p.type === 'before');
+                          const after = safePhotos.filter((p) => p.type === 'after');
 
                           return (
                             <div
@@ -601,7 +618,7 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                                   <span>{unit.unitNumber || 'Unit'}</span>
                                   {unit.startTime && (
                                     <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-[#0a84ff]/20 text-[#0a84ff] border border-[#0a84ff]/30">
-                                      {formatTime12h(unit.startTime)} – {formatTime12h(unit.endTime, true)}
+                                      {formatTime12h(unit.startTime)} – {formatTime12h(unit.endTime)}
                                     </span>
                                   )}
                                 </div>
@@ -656,7 +673,9 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
                         })}
                       </div>
                     ) : (
-                      <p className="text-[#8e8e93] italic text-center py-2 text-xs">No units recorded for this day.</p>
+                      <p className="text-[#8e8e93] italic text-center py-2 text-xs">
+                        {isDayOff ? 'Marked as Did Not Work (0.0 hrs).' : 'No units recorded for this day.'}
+                      </p>
                     )}
 
                     <div className="flex justify-end pt-1">

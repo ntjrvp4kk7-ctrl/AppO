@@ -30,10 +30,10 @@ export function generateStandaloneHtmlReport({
 
   dates.forEach((dateStr) => {
     const log = logs.find((l) => l.date && l.date.slice(0, 10) === dateStr.slice(0, 10));
-    if (log) {
-      totalHours += log.time?.totalHours || 0;
-      totalRegular += Math.min(8, log.time?.totalHours || 0);
-      totalOvertime += log.time?.overtimeHours || 0;
+    if (log && !log.didNotWork) {
+      totalHours += Number(log.time?.totalHours) || 0;
+      totalRegular += Math.min(8, Number(log.time?.totalHours) || 0);
+      totalOvertime += Number(log.time?.overtimeHours) || 0;
 
       if (Array.isArray(log.units)) {
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -66,23 +66,29 @@ export function generateStandaloneHtmlReport({
         day: 'numeric',
       });
 
-      if (!log) {
+      const isOff =
+        !log ||
+        log.didNotWork ||
+        ((Number(log.time?.totalHours) || 0) === 0 && (!log.units || log.units.length === 0));
+
+      if (isOff) {
         return `
         <tr class="${idx % 2 === 1 ? 'even-row' : ''} text-muted">
           <td><strong>${dayName}</strong></td>
-          <td colspan="4" class="text-center italic">Off Duty / No Shift</td>
-          <td class="text-right font-mono">0.0</td>
+          <td colspan="4" class="text-center italic">${log?.didNotWork ? 'Did Not Work / Off Duty' : 'Off Duty / No Shift'}</td>
+          <td class="text-right font-mono">0.0 hrs</td>
         </tr>`;
       }
 
+      const lunchMins = log.time?.lunchDeductionMinutes ?? 30;
       return `
       <tr class="${idx % 2 === 1 ? 'even-row' : ''}">
         <td><strong>${dayName}</strong></td>
         <td class="text-center font-mono">${formatTime12h(log.time?.startTime)}</td>
-        <td class="text-center font-mono">${formatTime12h(log.time?.endTime, true)}</td>
-        <td class="text-center">${log.time?.lunchDeductionMinutes || 30}m</td>
+        <td class="text-center font-mono">${formatTime12h(log.time?.endTime)}</td>
+        <td class="text-center">${lunchMins === 0 ? 'None' : `${lunchMins}m`}</td>
         <td class="text-center font-semibold">${log.units?.length || 0} unit${(log.units?.length || 0) === 1 ? '' : 's'}</td>
-        <td class="text-right font-mono font-bold text-success">${(log.time?.totalHours || 0).toFixed(1)} hrs</td>
+        <td class="text-right font-mono font-bold text-success">${(Number(log.time?.totalHours) || 0).toFixed(1)} hrs</td>
       </tr>`;
     })
     .join('');
@@ -138,7 +144,7 @@ export function generateStandaloneHtmlReport({
             <h2 class="unit-title">${escapeHtml(unit.unitNumber || `Unit #${idx + 1}`)}</h2>
             <div class="unit-badges">
               ${unit.paintColor ? `<span class="badge badge-gray">Paint: ${escapeHtml(unit.paintColor)}</span>` : ''}
-              ${unit.startTime ? `<span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; font-weight: bold;">⏱️ Arrived: ${formatTime12h(unit.startTime)} – Left: ${formatTime12h(unit.endTime, true)}</span>` : ''}
+              ${unit.startTime ? `<span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; font-weight: bold;">⏱️ Arrived: ${formatTime12h(unit.startTime)} – Left: ${formatTime12h(unit.endTime)}</span>` : ''}
               <span class="badge badge-green">✓ Finished, Painted & Cleaned</span>
             </div>
           </div>
@@ -883,5 +889,12 @@ export function openStandaloneHtmlReport(data: HtmlReportData): void {
   const htmlContent = generateStandaloneHtmlReport(data);
   const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  window.open(url, '_blank');
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

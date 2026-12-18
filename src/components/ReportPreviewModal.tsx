@@ -68,10 +68,10 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
 
   dates.forEach((dateStr) => {
     const log = logs.find((l) => l.date && l.date.slice(0, 10) === dateStr.slice(0, 10));
-    if (log) {
-      totalHours += log.time?.totalHours || 0;
-      totalRegular += Math.min(8, log.time?.totalHours || 0);
-      totalOvertime += log.time?.overtimeHours || 0;
+    if (log && !log.didNotWork) {
+      totalHours += Number(log.time?.totalHours) || 0;
+      totalRegular += Math.min(8, Number(log.time?.totalHours) || 0);
+      totalOvertime += Number(log.time?.overtimeHours) || 0;
 
       if (Array.isArray(log.units)) {
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -420,7 +420,12 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                       day: 'numeric',
                     });
 
-                    if (!log) {
+                    const isOff =
+                      !log ||
+                      log.didNotWork ||
+                      ((Number(log.time?.totalHours) || 0) === 0 && (!log.units || log.units.length === 0));
+
+                    if (isOff) {
                       return (
                         <tr
                           key={dateStr}
@@ -430,13 +435,14 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                         >
                           <td className="py-2 px-3 font-medium text-slate-500">{day}</td>
                           <td colSpan={4} className="py-2 px-2 text-center italic text-slate-400">
-                            Off Duty / No Shift
+                            {log?.didNotWork ? 'Did Not Work / Off Duty' : 'Off Duty / No Shift'}
                           </td>
                           <td className="py-2 px-3 text-right font-mono text-slate-400">0.0 hrs</td>
                         </tr>
                       );
                     }
 
+                    const lunchMins = log.time?.lunchDeductionMinutes ?? 30;
                     return (
                       <tr
                         key={dateStr}
@@ -449,16 +455,16 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                           {formatTime12h(log.time?.startTime)}
                         </td>
                         <td className="py-2 px-2 text-center font-mono font-medium text-slate-800">
-                          {formatTime12h(log.time?.endTime, true)}
+                          {formatTime12h(log.time?.endTime)}
                         </td>
                         <td className="py-2 px-2 text-center text-slate-600">
-                          {log.time?.lunchDeductionMinutes || 30}m
+                          {lunchMins === 0 ? 'None' : `${lunchMins}m`}
                         </td>
                         <td className="py-2 px-2 text-center font-bold text-slate-900">
                           {log.units?.length || 0} unit{(log.units?.length || 0) === 1 ? '' : 's'}
                         </td>
                         <td className="py-2 px-3 text-right font-mono font-black text-emerald-800 text-xs sm:text-sm">
-                          {(log.time?.totalHours || 0).toFixed(1)} hrs
+                          {(Number(log.time?.totalHours) || 0).toFixed(1)} hrs
                         </td>
                       </tr>
                     );
@@ -552,8 +558,9 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
         {unitList.map((item, idx) => {
           const pageNum = 2 + idx;
           const { date, dayName, unit } = item;
-          const beforePhotos = unit.photos.filter((p) => p.type === 'before');
-          const afterPhotos = unit.photos.filter((p) => p.type === 'after');
+          const safePhotos = Array.isArray(unit.photos) ? unit.photos : [];
+          const beforePhotos = safePhotos.filter((p) => p.type === 'before');
+          const afterPhotos = safePhotos.filter((p) => p.type === 'after');
 
           return (
             <div
@@ -576,6 +583,11 @@ export const ReportPreviewModal: React.FC<ReportPreviewModalProps> = ({
                     {unit.paintColor && (
                       <span className="text-xs text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-300 font-bold">
                         Paint: {unit.paintColor}
+                      </span>
+                    )}
+                    {unit.startTime && (
+                      <span className="text-xs text-blue-900 bg-blue-50 px-2.5 py-0.5 rounded-md border border-blue-200 font-bold font-mono">
+                        ⏱️ Arrived: {formatTime12h(unit.startTime)} – Left: {formatTime12h(unit.endTime)}
                       </span>
                     )}
                     <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-md border border-emerald-300">

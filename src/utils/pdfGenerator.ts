@@ -135,10 +135,10 @@ export async function generateWeeklyReportPdf(options: PdfExportOptions): Promis
   // Gather all units and hours for the week
   dates.forEach((dateStr) => {
     const log = logs.find((l) => l.date && l.date.slice(0, 10) === dateStr.slice(0, 10));
-    if (log) {
-      totalHours += log.time?.totalHours || 0;
-      totalRegular += Math.min(8, log.time?.totalHours || 0);
-      totalOvertime += log.time?.overtimeHours || 0;
+    if (log && !log.didNotWork) {
+      totalHours += Number(log.time?.totalHours) || 0;
+      totalRegular += Math.min(8, Number(log.time?.totalHours) || 0);
+      totalOvertime += Number(log.time?.overtimeHours) || 0;
 
       if (Array.isArray(log.units)) {
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -391,13 +391,18 @@ export async function generateWeeklyReportPdf(options: PdfExportOptions): Promis
     doc.setDrawColor(226, 232, 240);
     doc.rect(marginX, currentY, contentWidth, 8.5, 'FD');
 
-    if (!log) {
+    const isOff =
+      !log ||
+      log.didNotWork ||
+      ((Number(log.time?.totalHours) || 0) === 0 && (!log.units || log.units.length === 0));
+
+    if (isOff) {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
       doc.text(day, colX.date + 3, currentY + 5.5);
       doc.setFont('helvetica', 'italic');
-      doc.text('Off Duty / No Shift', colX.in + 20, currentY + 5.5);
+      doc.text(log?.didNotWork ? 'Did Not Work / Off Duty' : 'Off Duty / No Shift', colX.in + 20, currentY + 5.5);
       doc.setFont('helvetica', 'normal');
       doc.text('0.0 hrs', marginX + contentWidth - 3, currentY + 5.5, { align: 'right' });
     } else {
@@ -406,11 +411,12 @@ export async function generateWeeklyReportPdf(options: PdfExportOptions): Promis
       doc.setTextColor(15, 23, 42);
       doc.text(day, colX.date + 3, currentY + 5.5);
 
+      const lunchMins = log.time?.lunchDeductionMinutes ?? 30;
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(51, 65, 85);
       doc.text(formatTime12h(log.time?.startTime), colX.in + colX.inW / 2, currentY + 5.5, { align: 'center' });
-      doc.text(formatTime12h(log.time?.endTime, true), colX.out + colX.outW / 2, currentY + 5.5, { align: 'center' });
-      doc.text(`${log.time?.lunchDeductionMinutes || 30}m`, colX.lunch + colX.lunchW / 2, currentY + 5.5, { align: 'center' });
+      doc.text(formatTime12h(log.time?.endTime), colX.out + colX.outW / 2, currentY + 5.5, { align: 'center' });
+      doc.text(lunchMins === 0 ? 'None' : `${lunchMins}m`, colX.lunch + colX.lunchW / 2, currentY + 5.5, { align: 'center' });
 
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
@@ -419,7 +425,7 @@ export async function generateWeeklyReportPdf(options: PdfExportOptions): Promis
 
       doc.setFontSize(8.5);
       doc.setTextColor(5, 150, 105);
-      doc.text(`${(log.time?.totalHours || 0).toFixed(1)} hrs`, marginX + contentWidth - 3, currentY + 5.5, { align: 'right' });
+      doc.text(`${(Number(log.time?.totalHours) || 0).toFixed(1)} hrs`, marginX + contentWidth - 3, currentY + 5.5, { align: 'right' });
     }
 
     currentY += 8.5;
@@ -667,7 +673,7 @@ export async function generateWeeklyReportPdf(options: PdfExportOptions): Promis
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(7.5);
           doc.setTextColor(30, 64, 175);
-          doc.text(`Arrived: ${formatTime12h(unit.startTime)} - Left: ${formatTime12h(unit.endTime, true)}`, badgeX + 3, 43.5);
+          doc.text(`Arrived: ${formatTime12h(unit.startTime)} - Left: ${formatTime12h(unit.endTime)}`, badgeX + 3, 43.5);
           badgeX += 71;
         }
 

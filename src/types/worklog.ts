@@ -33,6 +33,7 @@ export interface DailyWorkLog {
   time: TimeSection;
   units: UnitWork[];
   status: 'Draft' | 'Submitted' | 'Approved';
+  didNotWork?: boolean;
   supervisorSignature?: {
     signedBy: string;
     signedAt: string;
