@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  RotateCcw,
   Trash2,
   Check,
   ChevronRight,
@@ -8,25 +7,28 @@ import {
   Database,
   History,
   Download,
-  Upload,
-  AlertCircle,
   AlertTriangle,
   BookOpen,
   UserX,
   HelpCircle,
+  Palette,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { UserAccount, DailyWorkLog } from '../types/worklog';
 import {
   getSavedSnapshots,
   restoreFromSnapshot,
   WorkLogSnapshot,
-  saveSnapshot,
 } from '../utils/storage';
+import { APP_THEMES, AppThemeId } from '../utils/theme';
 
 interface SettingsModalProps {
   isOpen: boolean;
   profile: UserAccount;
   isLoggedIn: boolean;
+  activeTheme?: AppThemeId;
+  onSelectTheme?: (themeId: AppThemeId) => void;
   onClose: () => void;
   onSaveProfile: (profile: UserAccount) => void;
   onOpenAuth: () => void;
@@ -42,6 +44,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   profile,
   isLoggedIn,
+  activeTheme = 'daylight',
+  onSelectTheme,
   onClose,
   onSaveProfile,
   onOpenAuth,
@@ -77,7 +81,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setTimeout(() => {
       setSavedSuccess(false);
       onClose();
-    }, 500);
+    }, 450);
   };
 
   const handleDownloadBackup = () => {
@@ -107,33 +111,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full sm:max-w-md bg-[#1C1C1E] border-t sm:border border-[#2C2C2E] rounded-t-[28px] sm:rounded-[24px] overflow-hidden shadow-2xl flex flex-col max-h-[90vh] animate-in slide-in-from-bottom duration-250">
-        {/* iOS Grab Handle */}
-        <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-          <div className="w-9 h-1 rounded-full bg-[#38383A]" />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm animate-in fade-in duration-150 p-0 sm:p-4">
+      <div className="w-full sm:max-w-lg bg-fl-surface border-t sm:border border-fl-border rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        <div className="pt-3 pb-1 flex justify-center sm:hidden">
+          <div className="w-10 h-1 rounded-full bg-fl-border-strong" />
         </div>
 
-        {/* iOS Modal Navigation Bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#2C2C2E] bg-[#1C1C1E]">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-fl-border bg-fl-surface">
           <button
             type="button"
             onClick={onClose}
-            className="text-[17px] text-[#0A84FF] active:opacity-60 transition-opacity font-normal py-1 px-1"
+            className="min-h-[40px] px-1 text-sm font-medium text-fl-muted hover:text-fl-text transition-colors cursor-pointer"
           >
             Cancel
           </button>
-          <span className="text-[17px] font-semibold text-white tracking-tight">
+          <span className="text-base font-bold text-fl-text tracking-tight">
             Settings
           </span>
           <button
             type="button"
             onClick={handleSubmit}
-            className="text-[17px] text-[#0A84FF] font-semibold active:opacity-60 transition-opacity py-1 px-1 flex items-center gap-1"
+            className="min-h-[40px] px-1 text-sm text-fl-accent font-bold hover:opacity-80 transition-opacity flex items-center gap-1 cursor-pointer"
           >
             {savedSuccess ? (
-              <span className="text-[#30D158] flex items-center gap-1">
-                <Check className="w-4 h-4" /> Done
+              <span className="text-fl-success flex items-center gap-1">
+                <Check className="w-4 h-4" /> Saved
               </span>
             ) : (
               'Done'
@@ -141,70 +144,115 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* iOS Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-6 text-sm bg-black">
-          {/* Account Inset Group */}
-          <div>
-            <div className="text-[13px] font-normal uppercase tracking-wider text-[#8E8E93] px-3 mb-1.5">
-              Account & Sync
-            </div>
-            <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
-              <div className="p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-[#0A84FF]/20 border border-[#0A84FF]/30 flex items-center justify-center text-[#0A84FF] font-bold text-base">
-                    {form.workerName ? form.workerName.charAt(0).toUpperCase() : 'C'}
-                  </div>
-                  <div>
-                    <h4 className="text-[16px] font-semibold text-white leading-tight">
-                      {form.workerName || 'Coleby Braddy'}
-                    </h4>
-                    <p className="text-[13px] text-[#8E8E93] mt-0.5">
-                      {isLoggedIn ? (
-                        <span className="text-[#30D158] inline-flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" /> Cloud Active
-                        </span>
-                      ) : (
-                        'Local Storage (Protected)'
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                {isLoggedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onLogout();
-                      onClose();
-                    }}
-                    className="px-3 py-1.5 bg-[#2C2C2E] hover:bg-[#38383A] text-[#FF453A] rounded-[10px] text-[13px] font-medium transition-colors"
-                  >
-                    Sign Out
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenAuth();
-                    }}
-                    className="px-3.5 py-1.5 bg-[#0A84FF] hover:bg-[#0071E3] text-white font-semibold rounded-[10px] text-[13px] shadow-sm active:scale-95 transition-all"
-                  >
-                    Sign In
-                  </button>
-                )}
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 bg-fl-bg">
+          {/* Theme Switcher */}
+          {onSelectTheme && (
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-fl-muted px-1 flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-fl-accent" />
+                <span>App Theme & Look</span>
               </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {APP_THEMES.map((t) => {
+                  const selected = t.id === activeTheme;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => onSelectTheme(t.id)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-fl-accent ring-2 ring-fl-accent/25 bg-fl-accent-soft'
+                          : 'border-fl-border bg-fl-surface hover:border-fl-border-strong'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="w-4 h-4 rounded border"
+                            style={{
+                              backgroundColor: t.swatches.bg,
+                              borderColor: t.isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.12)',
+                            }}
+                          />
+                          <span
+                            className="w-4 h-4 rounded"
+                            style={{ backgroundColor: t.swatches.accent }}
+                          />
+                        </div>
+                        {t.isDark ? (
+                          <Moon className="w-3.5 h-3.5 text-fl-muted" />
+                        ) : (
+                          <Sun className="w-3.5 h-3.5 text-fl-muted" />
+                        )}
+                      </div>
+                      <span className="text-xs font-bold text-fl-text block truncate">
+                        {t.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Account */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-fl-muted px-1">Account & Sync</div>
+            <div className="bg-fl-surface rounded-2xl border border-fl-border p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-fl-accent-soft text-fl-accent flex items-center justify-center font-bold text-base shrink-0">
+                  {form.workerName ? form.workerName.charAt(0).toUpperCase() : 'C'}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-fl-text truncate">
+                    {form.workerName || 'Coleby Braddy'}
+                  </h4>
+                  <p className="text-xs text-fl-muted mt-0.5">
+                    {isLoggedIn ? (
+                      <span className="text-fl-success font-medium">Cloud Sync Active</span>
+                    ) : (
+                      'Local Storage (Protected)'
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLogout();
+                    onClose();
+                  }}
+                  className="min-h-[38px] px-3 py-1.5 bg-fl-danger-soft text-fl-danger rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  Sign Out
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenAuth();
+                  }}
+                  className="min-h-[38px] px-3.5 py-1.5 bg-fl-accent hover:bg-fl-accent-hover text-fl-accent-fg font-semibold rounded-xl text-xs transition-colors cursor-pointer shrink-0"
+                >
+                  Sign In
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Technician Profile Inset Group */}
-          <div>
-            <div className="text-[13px] font-normal uppercase tracking-wider text-[#8E8E93] px-3 mb-1.5">
+          {/* Technician Profile */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-fl-muted px-1">
               Technician & Supervisor Info
             </div>
-            <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
+            <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden divide-y divide-fl-border">
               <div className="px-4 py-3 flex items-center justify-between gap-3">
-                <label className="text-[15px] font-medium text-white w-28 shrink-0">
+                <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                   Technician
                 </label>
                 <input
@@ -213,12 +261,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={form.workerName}
                   onChange={(e) => setForm({ ...form, workerName: e.target.value })}
                   placeholder="e.g. Coleby Braddy"
-                  className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                  className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                 />
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between gap-3">
-                <label className="text-[15px] font-medium text-white w-28 shrink-0">
+                <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                   Supervisor
                 </label>
                 <input
@@ -227,12 +275,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={form.bossName}
                   onChange={(e) => setForm({ ...form, bossName: e.target.value })}
                   placeholder="e.g. Jermaine"
-                  className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                  className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                 />
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between gap-3">
-                <label className="text-[15px] font-medium text-white w-28 shrink-0">
+                <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                   Boss Email
                 </label>
                 <input
@@ -240,96 +288,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={form.bossEmail}
                   onChange={(e) => setForm({ ...form, bossEmail: e.target.value })}
                   placeholder="tbrrabbitbiz@gmail.com"
-                  className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                  className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                 />
               </div>
             </div>
-            <p className="text-[12px] text-[#8E8E93] px-3 mt-1.5">
+            <p className="text-xs text-fl-muted px-1">
               These details appear on your weekly supervisor reports and exports.
             </p>
           </div>
 
-          {/* Data Recovery & Backups Inset Group */}
-          <div>
-            <div className="text-[13px] font-normal uppercase tracking-wider text-[#30D158] px-3 mb-1.5 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4" /> Data Recovery & Safety Backups
+          {/* Data Recovery */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-fl-success px-1 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Data Recovery & Backups</span>
             </div>
-            <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
-              {/* 1-Click Restore Unit 1324 */}
+            <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden divide-y divide-fl-border">
               <button
                 type="button"
                 onClick={() => {
                   onRestoreUnit1324();
                   onClose();
                 }}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#30D158]/10 active:bg-[#30D158]/20 transition-colors"
+                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-surface-2/60 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-[10px] bg-[#30D158]/20 flex items-center justify-center text-[#30D158]">
+                  <div className="w-8 h-8 rounded-xl bg-fl-success-soft flex items-center justify-center text-fl-success shrink-0">
                     <History className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[15px] font-semibold text-[#30D158] block">
-                      Update TBRRABBITBIZ Work Week
+                    <span className="text-sm font-semibold text-fl-success block">
+                      Restore Work Week (Oct 26 – 30)
                     </span>
-                    <span className="text-[12px] text-[#8E8E93]">
-                      Full schedule: Olympus, Legends North, Marsh Point, Old Folks Home (Oct 26 - 30)
+                    <span className="text-xs text-fl-muted">
+                      Olympus, Legends North, Marsh Point, Old Folks Home
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#636366]" />
+                <ChevronRight className="w-4 h-4 text-fl-muted shrink-0" />
               </button>
 
-              {/* View Automatic Snapshots Rollback */}
               <button
                 type="button"
                 onClick={() => {
                   setSnapshots(getSavedSnapshots());
                   setShowSnapshots(!showSnapshots);
                 }}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#2C2C2E]/50 active:bg-[#2C2C2E] transition-colors"
+                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-surface-2/60 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-[10px] bg-[#0A84FF]/20 flex items-center justify-center text-[#0A84FF]">
+                  <div className="w-8 h-8 rounded-xl bg-fl-accent-soft flex items-center justify-center text-fl-accent shrink-0">
                     <Database className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[15px] font-medium text-white block">
+                    <span className="text-sm font-semibold text-fl-text block">
                       Automatic Snapshots & Rollback
                     </span>
-                    <span className="text-[12px] text-[#8E8E93]">
+                    <span className="text-xs text-fl-muted">
                       {snapshots.length} auto-saved versions available
                     </span>
                   </div>
                 </div>
-                <ChevronRight className={`w-4 h-4 text-[#636366] transition-transform ${showSnapshots ? 'rotate-90' : ''}`} />
+                <ChevronRight
+                  className={`w-4 h-4 text-fl-muted transition-transform shrink-0 ${
+                    showSnapshots ? 'rotate-90' : ''
+                  }`}
+                />
               </button>
 
-              {/* Expanded Snapshots List */}
               {showSnapshots && (
-                <div className="p-3 bg-black/40 space-y-2">
+                <div className="p-3 bg-fl-surface-2/50 space-y-2">
                   {snapshots.length === 0 ? (
-                    <p className="text-[12px] text-[#8E8E93] text-center py-2">
+                    <p className="text-xs text-fl-muted text-center py-2">
                       No previous snapshots recorded yet.
                     </p>
                   ) : (
                     snapshots.map((snap) => (
                       <div
                         key={snap.id}
-                        className="p-2.5 rounded-[12px] bg-[#2C2C2E]/60 border border-[#38383A] flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-fl-surface border border-fl-border flex items-center justify-between gap-2"
                       >
-                        <div>
-                          <p className="text-[13px] font-medium text-white">
-                            {snap.label}
-                          </p>
-                          <p className="text-[11px] text-[#8E8E93]">
-                            {new Date(snap.timestamp).toLocaleString()} • {snap.unitCount} units • {snap.totalHours.toFixed(1)} hrs
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-fl-text truncate">{snap.label}</p>
+                          <p className="text-[11px] text-fl-muted font-mono-numbers">
+                            {new Date(snap.timestamp).toLocaleString()} · {snap.unitCount} units ·{' '}
+                            {snap.totalHours.toFixed(1)} hrs
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleRollback(snap)}
-                          className="px-2.5 py-1 bg-[#0A84FF] hover:bg-[#0071E3] text-white text-[12px] font-semibold rounded-[8px] shrink-0"
+                          className="px-3 py-1.5 bg-fl-accent text-fl-accent-fg text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
                         >
                           Restore
                         </button>
@@ -339,103 +388,103 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               )}
 
-              {/* Download Backup File */}
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#2C2C2E]/50 active:bg-[#2C2C2E] transition-colors"
+                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-surface-2/60 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-[10px] bg-[#64D2FF]/20 flex items-center justify-center text-[#64D2FF]">
+                  <div className="w-8 h-8 rounded-xl bg-fl-surface-2 flex items-center justify-center text-fl-text-secondary shrink-0">
                     <Download className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[15px] font-medium text-white block">
+                    <span className="text-sm font-semibold text-fl-text block">
                       Download Local Backup (JSON)
                     </span>
-                    <span className="text-[12px] text-[#8E8E93]">
-                      Save an offline copy of all work logs & photos
+                    <span className="text-xs text-fl-muted">
+                      Save an offline copy of all logs & photos
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#636366]" />
+                <ChevronRight className="w-4 h-4 text-fl-muted shrink-0" />
               </button>
             </div>
           </div>
 
-          {/* Tutorial & Help Section */}
-          <div>
-            <div className="text-[13px] font-normal uppercase tracking-wider text-[#8E8E93] px-3 mb-1.5 flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-[#0A84FF]" /> Help & Onboarding
+          {/* Tutorial */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-fl-muted px-1 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-fl-accent" />
+              <span>Help & Onboarding</span>
             </div>
-            <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
+            <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   if (onOpenTutorial) onOpenTutorial();
                 }}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#2C2C2E]/60 active:bg-[#2C2C2E] transition-colors cursor-pointer"
+                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-surface-2/60 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-[10px] bg-[#0A84FF]/20 flex items-center justify-center text-[#0A84FF]">
+                  <div className="w-8 h-8 rounded-xl bg-fl-accent-soft flex items-center justify-center text-fl-accent shrink-0">
                     <HelpCircle className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[15px] font-semibold text-white block">
+                    <span className="text-sm font-semibold text-fl-text block">
                       Interactive App Tutorial
                     </span>
-                    <span className="text-[12px] text-[#8E8E93]">
-                      Learn shift tracking, unit logging, photo counts & boss reports
+                    <span className="text-xs text-fl-muted">
+                      Shift tracking, unit logging, photo counts & exports
                     </span>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#636366]" />
+                <ChevronRight className="w-4 h-4 text-fl-muted shrink-0" />
               </button>
             </div>
           </div>
 
-          {/* Danger Zone: Reset & Delete Account */}
-          <div>
-            <div className="text-[13px] font-normal uppercase tracking-wider text-[#FF453A] px-3 mb-1.5 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-[#FF453A]" /> Danger Zone & Reset
+          {/* Danger Zone */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-fl-danger px-1 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Danger Zone & Reset</span>
             </div>
-            <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
-              {/* Option 1: Clear Week Logs */}
+            <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden divide-y divide-fl-border">
               {!showClearConfirm ? (
                 <button
                   type="button"
                   onClick={() => setShowClearConfirm(true)}
-                  className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 transition-colors cursor-pointer"
+                  className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-danger-soft/60 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-[10px] bg-[#FF453A]/20 flex items-center justify-center text-[#FF453A]">
+                    <div className="w-8 h-8 rounded-xl bg-fl-danger-soft flex items-center justify-center text-fl-danger shrink-0">
                       <Trash2 className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[15px] font-medium text-[#FF453A] block">
-                        Clear All Work Logs (Blank Week)
+                      <span className="text-sm font-semibold text-fl-danger block">
+                        Clear All Work Logs
                       </span>
-                      <span className="text-[12px] text-[#8E8E93]">
-                        Empties week logs (safely backed up in snapshots)
+                      <span className="text-xs text-fl-muted">
+                        Empties week logs (auto-backup snapshot saved first)
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#636366]" />
+                  <ChevronRight className="w-4 h-4 text-fl-muted shrink-0" />
                 </button>
               ) : (
-                <div className="p-3.5 bg-[#FF453A]/10 border-b border-[#FF453A]/20 space-y-2.5">
+                <div className="p-4 bg-fl-danger-soft space-y-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#FF453A] shrink-0 mt-0.5" />
-                    <p className="text-[13px] text-white">
-                      Clear all work logs to start with a blank week? An automatic backup snapshot will be saved first.
+                    <AlertTriangle className="w-4 h-4 text-fl-danger shrink-0 mt-0.5" />
+                    <p className="text-xs text-fl-text leading-relaxed">
+                      Clear all work logs to start with a blank week? A backup snapshot will be saved first.
                     </p>
                   </div>
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowClearConfirm(false)}
-                      className="px-3 py-1.5 bg-[#2C2C2E] hover:bg-[#38383A] text-white rounded-[8px] text-[12px] font-medium"
+                      className="px-3 py-1.5 bg-fl-surface text-fl-text border border-fl-border rounded-lg text-xs font-medium cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -446,7 +495,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClearAllData();
                         onClose();
                       }}
-                      className="px-3 py-1.5 bg-[#FF453A] hover:bg-[#E0382E] text-white rounded-[8px] text-[12px] font-bold"
+                      className="px-3 py-1.5 bg-fl-danger text-white rounded-lg text-xs font-bold cursor-pointer"
                     >
                       Yes, Clear Logs
                     </button>
@@ -454,46 +503,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               )}
 
-              {/* Option 2: Delete Account */}
               {!showDeleteAccountConfirm ? (
                 <button
                   type="button"
                   onClick={() => setShowDeleteAccountConfirm(true)}
-                  className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#FF453A]/10 active:bg-[#FF453A]/20 transition-colors cursor-pointer"
+                  className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-fl-danger-soft/60 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-[10px] bg-[#FF453A]/20 flex items-center justify-center text-[#FF453A]">
+                    <div className="w-8 h-8 rounded-xl bg-fl-danger-soft flex items-center justify-center text-fl-danger shrink-0">
                       <UserX className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="text-[15px] font-medium text-[#FF453A] block">
+                      <span className="text-sm font-semibold text-fl-danger block">
                         Delete Account & Reset Data
                       </span>
-                      <span className="text-[12px] text-[#8E8E93]">
+                      <span className="text-xs text-fl-muted">
                         Permanently deletes account, logs, and photos
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#636366]" />
+                  <ChevronRight className="w-4 h-4 text-fl-muted shrink-0" />
                 </button>
               ) : (
-                <div className="p-3.5 bg-[#FF453A]/15 border-b border-[#FF453A]/30 space-y-2.5">
+                <div className="p-4 bg-fl-danger-soft space-y-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#FF453A] shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-4 h-4 text-fl-danger shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-[13px] font-bold text-[#FF453A]">
+                      <p className="text-xs font-bold text-fl-danger">
                         Delete Account Permanently?
                       </p>
-                      <p className="text-[12px] text-zinc-300 mt-0.5">
-                        This will delete your user profile on the server, remove all active sessions, wipe local logs, and erase all photos. This cannot be undone.
+                      <p className="text-xs text-fl-text-secondary mt-0.5 leading-relaxed">
+                        This deletes your server profile, removes active sessions, and erases all local logs and photos. This cannot be undone.
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowDeleteAccountConfirm(false)}
-                      className="px-3 py-1.5 bg-[#2C2C2E] hover:bg-[#38383A] text-white rounded-[8px] text-[12px] font-medium"
+                      className="px-3 py-1.5 bg-fl-surface text-fl-text border border-fl-border rounded-lg text-xs font-medium cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -506,9 +554,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }
                         onClose();
                       }}
-                      className="px-3.5 py-1.5 bg-[#FF453A] hover:bg-[#E0382E] text-white rounded-[8px] text-[12px] font-bold shadow-sm"
+                      className="px-3.5 py-1.5 bg-fl-danger text-white rounded-lg text-xs font-bold cursor-pointer"
                     >
-                      Permanently Delete Account
+                      Permanently Delete
                     </button>
                   </div>
                 </div>

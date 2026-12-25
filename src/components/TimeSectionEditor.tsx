@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Coffee, Sparkles } from 'lucide-react';
+import { Clock, Coffee } from 'lucide-react';
 import { TimeSection } from '../types/worklog';
 import { calculateHours, formatTime12h } from '../utils/dateUtils';
 
@@ -55,78 +55,89 @@ export const TimeSectionEditor: React.FC<TimeSectionEditorProps> = ({
   };
 
   return (
-    <div className="space-y-1.5">
-      {/* iOS Group Header Caption */}
-      <div className="flex items-center justify-between px-4">
-        <span className="text-[12px] font-semibold uppercase tracking-wider text-[#8e8e93]">
-          Shift Hours & Break
-        </span>
-        <span className="text-[12px] text-[#8e8e93] font-mono-numbers">
-          {safeLunch === 0 ? 'No lunch break' : `${safeLunch}m auto-deducted`}
-        </span>
+    <section className="fl-card rounded-2xl overflow-hidden">
+      {/* Header Summary Strip */}
+      <div className="px-4 sm:px-5 py-4 border-b border-fl-border flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-fl-text tracking-tight">Shift Hours</h2>
+          <p className="text-xs text-fl-muted mt-0.5">
+            {safeLunch === 0 ? 'No lunch deduction' : `${safeLunch}m lunch auto-deducted`}
+          </p>
+        </div>
+
+        <div className="text-right">
+          <div className="text-2xl font-extrabold text-fl-text font-mono-numbers leading-none">
+            {safeTotal.toFixed(1)}
+            <span className="text-xs font-semibold text-fl-muted ml-1">hrs</span>
+          </div>
+          {safeOt > 0 ? (
+            <span className="text-xs font-semibold text-fl-warning font-mono-numbers">
+              +{safeOt.toFixed(1)}h overtime
+            </span>
+          ) : (
+            <span className="text-[11px] text-fl-muted">Net shift</span>
+          )}
+        </div>
       </div>
 
-      {/* iOS Inset Grouped Card */}
-      <div className="bg-[#1c1c1e] rounded-[16px] border border-[#2c2c2e]/70 overflow-hidden divide-y divide-[#38383a]/40 shadow-sm">
-        {/* Row 1: Clock In */}
-        <div className="flex items-center justify-between px-4 py-3 min-h-[50px]">
+      {/* Clock In / Clock Out Controls */}
+      <div className="divide-y divide-fl-border">
+        {/* Clock In */}
+        <div className="px-4 sm:px-5 py-3.5 min-h-[60px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-[7px] bg-[#30d158] text-black flex items-center justify-center font-bold shadow-sm">
-              <Clock className="w-4 h-4 stroke-[2.5]" />
+            <div className="w-9 h-9 rounded-xl bg-fl-success-soft text-fl-success flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
-              <span className="text-[15px] font-medium text-white block leading-tight">Clock In</span>
-              <span className="text-[11px] text-[#8e8e93] font-mono-numbers">
+              <span className="text-sm font-semibold text-fl-text block leading-tight">Clock In</span>
+              <span className="text-xs text-fl-muted font-mono-numbers">
                 {formatTime12h(safeStart)}
               </span>
             </div>
           </div>
 
-          <div className="relative">
-            <input
-              type="time"
-              value={safeStart}
-              onChange={(e) => handleStartChange(e.target.value)}
-              className="bg-[#2c2c2e] hover:bg-[#38383a] text-[#0a84ff] font-semibold text-[15px] px-3 py-1.5 rounded-[9px] border border-[#3a3a3c] font-mono-numbers focus:outline-none focus:ring-2 focus:ring-[#0a84ff]/50 cursor-pointer transition-colors"
-            />
-          </div>
+          <input
+            type="time"
+            aria-label="Clock In Time"
+            value={safeStart}
+            onChange={(e) => handleStartChange(e.target.value)}
+            className="min-h-[42px] bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent font-bold text-sm px-3 py-1.5 rounded-xl border border-fl-border font-mono-numbers focus:outline-none focus:ring-2 focus:ring-fl-accent/40 cursor-pointer transition-colors"
+          />
         </div>
 
-        {/* Row 2: Clock Out */}
-        <div className="flex items-center justify-between px-4 py-3 min-h-[50px]">
+        {/* Clock Out */}
+        <div className="px-4 sm:px-5 py-3.5 min-h-[60px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-[7px] bg-[#ff9f0a] text-black flex items-center justify-center font-bold shadow-sm">
-              <Clock className="w-4 h-4 stroke-[2.5]" />
+            <div className="w-9 h-9 rounded-xl bg-fl-warning-soft text-fl-warning flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
-              <span className="text-[15px] font-medium text-white block leading-tight">Clock Out</span>
-              <span className="text-[11px] text-[#8e8e93] font-mono-numbers">
+              <span className="text-sm font-semibold text-fl-text block leading-tight">Clock Out</span>
+              <span className="text-xs text-fl-muted font-mono-numbers">
                 {formatTime12h(safeEnd)}
               </span>
             </div>
           </div>
 
-          <div className="relative">
-            <input
-              type="time"
-              value={safeEnd}
-              onChange={(e) => handleEndChange(e.target.value)}
-              className="bg-[#2c2c2e] hover:bg-[#38383a] text-[#0a84ff] font-semibold text-[15px] px-3 py-1.5 rounded-[9px] border border-[#3a3a3c] font-mono-numbers focus:outline-none focus:ring-2 focus:ring-[#0a84ff]/50 cursor-pointer transition-colors"
-            />
-          </div>
+          <input
+            type="time"
+            aria-label="Clock Out Time"
+            value={safeEnd}
+            onChange={(e) => handleEndChange(e.target.value)}
+            className="min-h-[42px] bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent font-bold text-sm px-3 py-1.5 rounded-xl border border-fl-border font-mono-numbers focus:outline-none focus:ring-2 focus:ring-fl-accent/40 cursor-pointer transition-colors"
+          />
         </div>
 
-        {/* Row 3: Lunch Break (iOS Segmented Control) */}
-        <div className="flex items-center justify-between px-4 py-3 min-h-[50px]">
+        {/* Lunch Break Segmented Control */}
+        <div className="px-4 sm:px-5 py-3.5 min-h-[60px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-[7px] bg-[#5856d6] text-white flex items-center justify-center font-bold shadow-sm">
-              <Coffee className="w-4 h-4 stroke-[2]" />
+            <div className="w-9 h-9 rounded-xl bg-fl-accent-soft text-fl-accent flex items-center justify-center shrink-0">
+              <Coffee className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <span className="text-[15px] font-medium text-white">Lunch Break</span>
+            <span className="text-sm font-semibold text-fl-text">Lunch Break</span>
           </div>
 
-          {/* iOS Segmented Control */}
-          <div className="flex items-center bg-[#2c2c2e] p-[3px] rounded-[10px] border border-[#3a3a3c]/80 gap-0.5">
+          <div className="flex items-center bg-fl-surface-2 p-1 rounded-xl border border-fl-border gap-0.5">
             {[0, 30, 60].map((mins) => {
               const isSelected = safeLunch === mins;
               return (
@@ -134,10 +145,10 @@ export const TimeSectionEditor: React.FC<TimeSectionEditorProps> = ({
                   key={mins}
                   type="button"
                   onClick={() => handleLunchToggle(mins)}
-                  className={`px-3 py-1 text-[12px] font-semibold rounded-[7px] transition-all cursor-pointer ${
+                  className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[#636366] text-white shadow-sm'
-                      : 'text-[#8e8e93] hover:text-white'
+                      ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
+                      : 'text-fl-muted hover:text-fl-text'
                   }`}
                 >
                   {mins === 0 ? 'None' : `${mins}m`}
@@ -146,26 +157,7 @@ export const TimeSectionEditor: React.FC<TimeSectionEditorProps> = ({
             })}
           </div>
         </div>
-
-        {/* Row 4: Total Net Hours Summary */}
-        <div className="flex items-center justify-between px-4 py-3.5 bg-[#252528]/50">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#30d158]" />
-            <span className="text-[14px] font-medium text-[#8e8e93]">Calculated Net Shift</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {safeOt > 0 && (
-              <span className="text-[11px] font-semibold text-[#ff9f0a] bg-[#ff9f0a]/15 border border-[#ff9f0a]/30 px-2 py-0.5 rounded-full">
-                +{safeOt.toFixed(1)}h OT
-              </span>
-            )}
-            <span className="text-[17px] font-bold text-white font-mono-numbers">
-              {safeTotal.toFixed(1)} <span className="text-[13px] font-normal text-[#8e8e93]">hrs</span>
-            </span>
-          </div>
-        </div>
       </div>
-    </div>
+    </section>
   );
 };

@@ -189,14 +189,24 @@ export function sanitizeLog(raw: any): DailyWorkLog | null {
   };
 }
 
+export function normalizeISODate(dateStr: string): string {
+  if (!dateStr || typeof dateStr !== 'string') return '';
+  return dateStr.trim().slice(0, 10);
+}
+
 export function sanitizeLogs(rawLogs: unknown): DailyWorkLog[] {
   if (!Array.isArray(rawLogs)) return [];
-  const result: DailyWorkLog[] = [];
+  const byDate = new Map<string, DailyWorkLog>();
   for (const item of rawLogs) {
     const clean = sanitizeLog(item);
-    if (clean) result.push(clean);
+    if (clean) {
+      const dateKey = normalizeISODate(clean.date);
+      if (dateKey) {
+        byDate.set(dateKey, { ...clean, date: dateKey });
+      }
+    }
   }
-  return result;
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /**
@@ -357,24 +367,19 @@ export function getStoredLogs(): DailyWorkLog[] {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const sanitized = sanitizeLogs(parsed);
-        // If it was overwritten by the demo button, automatically replace with TBRRABBITBIZ week
         if (isDemoData(sanitized)) {
           console.warn('Detected unwanted demo data; replacing with TBRRABBITBIZ week.');
           saveStoredLogs(TBRRABBITBIZ_WEEK_LOGS, 'Automatic recovery of TBRRABBITBIZ week');
-          return TBRRABBITBIZ_WEEK_LOGS;
+          return sanitizeLogs(TBRRABBITBIZ_WEEK_LOGS);
         }
-        if (sanitized.length > 0) {
-          const synced = syncTBRRabbitBizWeek(sanitized);
-          saveStoredLogs(synced, 'Synced TBRRABBITBIZ work week');
-          return synced;
-        }
+        return sanitized;
       }
     }
   } catch (e) {
     console.error('Failed reading logs from localStorage', e);
   }
 
-  // Check legacy keys
+  // Check legacy keys only when current key does not exist at all
   const legacy = scanAndRecoverLegacyData();
   if (legacy && legacy.length > 0) {
     const synced = syncTBRRabbitBizWeek(sanitizeLogs(legacy));
@@ -382,14 +387,17 @@ export function getStoredLogs(): DailyWorkLog[] {
     return synced;
   }
 
-  // Clean default: Return the full 5-day TBRRABBITBIZ work week
-  saveStoredLogs(TBRRABBITBIZ_WEEK_LOGS, 'Restored initial TBRRABBITBIZ work week');
-  return TBRRABBITBIZ_WEEK_LOGS;
+  // Initial first-run seed when localStorage has no logs key yet
+  const initial = sanitizeLogs(TBRRABBITBIZ_WEEK_LOGS);
+  saveStoredLogs(initial, 'Restored initial TBRRABBITBIZ work week');
+  return initial;
 }
 
 export function saveStoredLogs(logs: DailyWorkLog[], reason = 'Save'): void {
+  const cleanLogs = sanitizeLogs(logs);
+
   // 1. Asynchronously persist full data to IndexedDB (virtually unlimited quota)
-  idbSet(STORAGE_KEY_LOGS, logs).catch(() => {});
+  idbSet(STORAGE_KEY_LOGS, cleanLogs).catch(() => {});
 
   try {
     const existingRaw = localStorage.getItem(STORAGE_KEY_LOGS);
@@ -403,11 +411,10 @@ export function saveStoredLogs(logs: DailyWorkLog[], reason = 'Save'): void {
         // ignore
       }
     }
-    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+    localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(cleanLogs));
   } catch (e) {
     console.warn('localStorage quota exceeded; cleaning bloated backups and retrying...', e);
     try {
-      // Clear bloated backup snapshots and legacy keys from localStorage
       localStorage.removeItem(STORAGE_KEY_BACKUPS);
       localStorage.removeItem('paint_patch_worklog_v2');
       localStorage.removeItem('paint_patch_worklog_v1');
@@ -416,12 +423,11 @@ export function saveStoredLogs(logs: DailyWorkLog[], reason = 'Save'): void {
       localStorage.removeItem('fieldlog_logs');
       localStorage.removeItem('worklogs');
 
-      // Retry saving
-      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(cleanLogs));
     } catch (innerErr) {
       console.warn('Fallback to lightweight localStorage cache; full data safe in IndexedDB and memory', innerErr);
       try {
-        const trimmed = logs.map((log) => ({
+        const trimmed = cleanLogs.map((log) => ({
           ...log,
           units: log.units.map((u) => ({
             ...u,
@@ -439,9 +445,11 @@ export function saveStoredLogs(logs: DailyWorkLog[], reason = 'Save'): void {
 export async function getStoredLogsAsync(): Promise<DailyWorkLog[]> {
   try {
     const idbLogs = await idbGet<DailyWorkLog[]>(STORAGE_KEY_LOGS);
-    const sanitized = sanitizeLogs(idbLogs);
-    if (sanitized.length > 0 && !isDemoData(sanitized)) {
-      return syncTBRRabbitBizWeek(sanitized);
+    if (Array.isArray(idbLogs)) {
+      const sanitized = sanitizeLogs(idbLogs);
+      if (sanitized.length > 0 && !isDemoData(sanitized)) {
+        return sanitized;
+      }
     }
   } catch (err) {
     console.warn('IndexedDB read fallback to localStorage', err);
@@ -454,7 +462,7 @@ export async function getStoredLogsAsync(): Promise<DailyWorkLog[]> {
  */
 export function restoreTBRRabbitBizWeek(currentLogs: DailyWorkLog[]): DailyWorkLog[] {
   const mondayPhotos =
-    currentLogs.find((l) => l.date === '2026-10-26')?.units?.[0]?.photos ||
+    currentLogs.find((l) => normalizeISODate(l.date) === '2026-10-26')?.units?.[0]?.photos ||
     RECOVERED_UNIT_1324_LOG.units[0].photos;
 
   const mondayWithPhotos: DailyWorkLog = {
@@ -477,8 +485,11 @@ export function restoreTBRRabbitBizWeek(currentLogs: DailyWorkLog[]): DailyWorkL
     TBRRABBITBIZ_WEEK_LOGS[4],
   ];
 
-  const otherDates = currentLogs.filter((l) => l.date < '2026-10-26' || l.date > '2026-10-31');
-  const merged = [...freshWeek, ...otherDates].sort((a, b) => a.date.localeCompare(b.date));
+  const otherDates = currentLogs.filter((l) => {
+    const d = normalizeISODate(l.date);
+    return d < '2026-10-26' || d > '2026-10-31';
+  });
+  const merged = sanitizeLogs([...freshWeek, ...otherDates]);
 
   saveStoredLogs(merged, 'Restored complete TBRRABBITBIZ work week');
   syncLogsToServer(merged);
@@ -499,20 +510,29 @@ export function restoreFromSnapshot(snapshotId: string): DailyWorkLog[] | null {
   const snapshots = getSavedSnapshots();
   const target = snapshots.find((s) => s.id === snapshotId);
   if (target && Array.isArray(target.logs)) {
-    saveStoredLogs(target.logs, `Restored snapshot: ${target.label}`);
-    return target.logs;
+    const clean = sanitizeLogs(target.logs);
+    saveStoredLogs(clean, `Restored snapshot: ${target.label}`);
+    return clean;
   }
   return null;
 }
 
 export function getLogForDate(dateStr: string, logs: DailyWorkLog[]): DailyWorkLog {
-  const existing = logs.find((l) => l.date === dateStr);
-  if (existing) return existing;
+  const targetDate = normalizeISODate(dateStr);
+  const existing = logs.find((l) => normalizeISODate(l.date) === targetDate);
+  if (existing) {
+    return {
+      ...existing,
+      date: targetDate,
+      time: { ...existing.time },
+      units: Array.isArray(existing.units) ? existing.units.map((u) => ({ ...u, photos: Array.isArray(u.photos) ? [...u.photos] : [] })) : [],
+    };
+  }
 
   const hours = calculateHours('07:30', '16:00', 30);
   return {
-    id: `log-${dateStr}-${Date.now().toString(36)}`,
-    date: dateStr,
+    id: `log-${targetDate}`,
+    date: targetDate,
     time: {
       startTime: '07:30',
       endTime: '16:00',
@@ -526,37 +546,61 @@ export function getLogForDate(dateStr: string, logs: DailyWorkLog[]): DailyWorkL
 }
 
 export function saveOrUpdateLog(log: DailyWorkLog, logs: DailyWorkLog[]): DailyWorkLog[] {
-  const index = logs.findIndex((l) => l.date === log.date);
-  let updated: DailyWorkLog[];
-  if (index >= 0) {
-    updated = [...logs];
-    updated[index] = log;
-  } else {
-    updated = [log, ...logs];
-  }
-  saveStoredLogs(updated, `Updated log for ${log.date}`);
+  const targetDate = normalizeISODate(log.date);
+  const normalizedLog: DailyWorkLog = {
+    ...log,
+    id: `log-${targetDate}`,
+    date: targetDate,
+    time: { ...log.time },
+    units: log.didNotWork ? [] : Array.isArray(log.units) ? [...log.units] : [],
+  };
+
+  // Deduplicate by normalized date so no date ever has two conflicting records
+  const withoutTarget = logs.filter((l) => normalizeISODate(l.date) !== targetDate);
+  const updated = sanitizeLogs([...withoutTarget, normalizedLog]);
+
+  saveStoredLogs(updated, `Updated log for ${targetDate}`);
   syncLogsToServer(updated);
   return updated;
 }
+
+let pendingSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let latestSyncPayload: DailyWorkLog[] | null = null;
 
 export async function syncLogsToServer(logs: DailyWorkLog[]): Promise<boolean> {
   const { token } = getStoredAuth();
   if (!token) return false;
 
-  try {
-    const res = await fetch('/api/worklogs', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ logs }),
-    });
-    return res.ok;
-  } catch (err) {
-    console.warn('Network sync to server deferred', err);
-    return false;
+  // Coalesce rapid multi-day edits so older requests never overwrite newer ones on the server
+  latestSyncPayload = logs;
+  if (pendingSyncTimer) {
+    clearTimeout(pendingSyncTimer);
   }
+
+  return new Promise((resolve) => {
+    pendingSyncTimer = setTimeout(async () => {
+      const payload = latestSyncPayload;
+      pendingSyncTimer = null;
+      if (!payload) {
+        resolve(false);
+        return;
+      }
+      try {
+        const res = await fetch('/api/worklogs', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ logs: payload }),
+        });
+        resolve(res.ok);
+      } catch (err) {
+        console.warn('Network sync to server deferred', err);
+        resolve(false);
+      }
+    }, 250);
+  });
 }
 
 export async function fetchLogsFromServer(): Promise<DailyWorkLog[] | null> {
@@ -598,7 +642,7 @@ export function generateBossEmailContent(
   const unitSummaries: string[] = [];
 
   const dailyLines = dates.map((dateStr) => {
-    const log = logs.find((l) => l.date === dateStr);
+    const log = logs.find((l) => normalizeISODate(l.date) === dateStr);
     const day = new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', {
       weekday: 'short',
       month: 'numeric',

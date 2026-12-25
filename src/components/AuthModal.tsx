@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Mail, Lock, AlertCircle, X, Check } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { UserAccount } from '../types/worklog';
 import { saveStoredAuth } from '../utils/storage';
 
@@ -10,7 +10,7 @@ interface AuthModalProps {
   onAuthSuccess: (token: string, user: UserAccount) => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClose, onAuthSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuccess }) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -83,7 +83,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
         onAuthSuccess(data.token, data.user);
         onClose();
       } else {
-        // Register demo user if not existing yet
         const regRes = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -111,41 +110,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full sm:max-w-md bg-[#1C1C1E] border-t sm:border border-[#2C2C2E] rounded-t-[28px] sm:rounded-[24px] overflow-hidden shadow-2xl flex flex-col max-h-[92vh] animate-in slide-in-from-bottom duration-250">
-        {/* iOS Grab Handle */}
-        <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
-          <div className="w-9 h-1 rounded-full bg-[#38383A]" />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm animate-in fade-in duration-150 p-0 sm:p-4">
+      <div className="w-full sm:max-w-md bg-fl-surface border-t sm:border border-fl-border rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+        <div className="pt-3 pb-1 flex justify-center sm:hidden">
+          <div className="w-10 h-1 rounded-full bg-fl-border-strong" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#2C2C2E] bg-[#1C1C1E]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-fl-border bg-fl-surface">
           <button
             type="button"
             onClick={onClose}
-            className="text-[17px] text-[#0A84FF] active:opacity-60 transition-opacity font-normal py-1"
+            className="text-sm font-medium text-fl-muted hover:text-fl-text transition-colors cursor-pointer"
           >
             Cancel
           </button>
-          <span className="text-[17px] font-semibold text-white tracking-tight">
+          <span className="text-base font-bold text-fl-text tracking-tight">
             {mode === 'login' ? 'Sign In' : 'New Account'}
           </span>
           <div className="w-12" />
         </div>
 
-        {/* iOS Segmented Control */}
-        <div className="p-4 pb-2 bg-black">
-          <div className="p-0.5 bg-[#1C1C1E] border border-[#2C2C2E] rounded-[10px] flex">
+        {/* Mode Switcher */}
+        <div className="p-4 pb-2 bg-fl-bg">
+          <div className="p-1 bg-fl-surface-2 border border-fl-border rounded-xl flex gap-1">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setErrorMsg(null);
               }}
-              className={`flex-1 py-1.5 text-[13px] font-semibold rounded-[8px] transition-all ${
+              className={`flex-1 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-[#636366]/40 text-white shadow-sm'
-                  : 'text-[#8E8E93] hover:text-white'
+                  ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
+                  : 'text-fl-muted hover:text-fl-text'
               }`}
             >
               Sign In
@@ -156,10 +154,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                 setMode('register');
                 setErrorMsg(null);
               }}
-              className={`flex-1 py-1.5 text-[13px] font-semibold rounded-[8px] transition-all ${
+              className={`flex-1 min-h-[38px] text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-[#636366]/40 text-white shadow-sm'
-                  : 'text-[#8E8E93] hover:text-white'
+                  ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
+                  : 'text-fl-muted hover:text-fl-text'
               }`}
             >
               Create Account
@@ -169,19 +167,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
 
         {/* Error message */}
         {errorMsg && (
-          <div className="mx-4 mb-2 p-3 bg-[#FF453A]/15 border border-[#FF453A]/30 rounded-[12px] text-[13px] text-[#FF453A] flex items-center gap-2">
+          <div className="mx-4 mt-2 p-3 bg-fl-danger-soft border border-fl-danger/30 rounded-xl text-xs text-fl-danger flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-4 pb-6 space-y-4 bg-black">
-          {/* Credentials Inset Group */}
-          <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-4 bg-fl-bg">
+          <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden divide-y divide-fl-border">
             {mode === 'register' && (
               <div className="px-4 py-3 flex items-center justify-between gap-3">
-                <label className="text-[15px] font-medium text-white w-24 shrink-0">
+                <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                   Name
                 </label>
                 <input
@@ -190,13 +187,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                   placeholder="Coleby Braddy"
                   value={workerName}
                   onChange={(e) => setWorkerName(e.target.value)}
-                  className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                  className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                 />
               </div>
             )}
 
             <div className="px-4 py-3 flex items-center justify-between gap-3">
-              <label className="text-[15px] font-medium text-white w-24 shrink-0">
+              <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                 Email
               </label>
               <input
@@ -205,12 +202,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                 placeholder="tech@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
               />
             </div>
 
             <div className="px-4 py-3 flex items-center justify-between gap-3">
-              <label className="text-[15px] font-medium text-white w-24 shrink-0">
+              <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                 Password
               </label>
               <input
@@ -219,19 +216,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
               />
             </div>
           </div>
 
           {mode === 'register' && (
-            <div>
-              <div className="text-[13px] font-normal uppercase tracking-wider text-[#8E8E93] px-3 mb-1.5">
-                Supervisor Details
-              </div>
-              <div className="bg-[#1C1C1E] rounded-[16px] border border-[#2C2C2E] overflow-hidden divide-y divide-[#2C2C2E]">
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold text-fl-muted px-1">Supervisor Details</div>
+              <div className="bg-fl-surface rounded-2xl border border-fl-border overflow-hidden divide-y divide-fl-border">
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
-                  <label className="text-[15px] font-medium text-white w-28 shrink-0">
+                  <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                     Boss Name
                   </label>
                   <input
@@ -239,11 +234,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                     placeholder="e.g. Jermaine"
                     value={bossName}
                     onChange={(e) => setBossName(e.target.value)}
-                    className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                    className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                   />
                 </div>
                 <div className="px-4 py-3 flex items-center justify-between gap-3">
-                  <label className="text-[15px] font-medium text-white w-28 shrink-0">
+                  <label className="text-sm font-medium text-fl-text-secondary w-24 shrink-0">
                     Boss Email
                   </label>
                   <input
@@ -251,29 +246,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, currentUser, onClo
                     placeholder="jermaine@company.com"
                     value={bossEmail}
                     onChange={(e) => setBossEmail(e.target.value)}
-                    className="w-full bg-transparent text-right text-[15px] text-white placeholder-[#636366] focus:outline-none"
+                    className="w-full bg-transparent text-right text-sm font-medium text-fl-text placeholder:text-fl-muted focus:outline-none"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 bg-[#0A84FF] hover:bg-[#0071E3] text-white font-semibold rounded-[14px] text-[16px] active:scale-[0.98] transition-all shadow-md disabled:opacity-50"
-            >
-              {loading ? 'Connecting...' : mode === 'login' ? 'Sign In' : 'Create Account'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full min-h-[46px] py-3 bg-fl-accent hover:bg-fl-accent-hover text-fl-accent-fg font-bold rounded-xl text-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+          >
+            {loading ? 'Connecting...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+          </button>
 
           {mode === 'login' && (
             <div className="pt-1 text-center">
               <button
                 type="button"
                 onClick={handleDemoSignIn}
-                className="text-[13px] text-[#0A84FF] hover:underline"
+                className="text-xs font-semibold text-fl-accent hover:underline cursor-pointer"
               >
                 Quick Sign In (Coleby Braddy)
               </button>

@@ -53,21 +53,21 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-black text-[#F2F2F7] flex items-center justify-center p-6 font-sans">
-          <div className="w-full max-w-sm bg-[#1C1C1E] border border-[#2C2C2E] rounded-[24px] p-6 space-y-5 shadow-2xl text-center">
-            <div className="w-14 h-14 mx-auto rounded-full bg-[#FF453A]/15 border border-[#FF453A]/30 flex items-center justify-center text-[#FF453A]">
+        <div className="min-h-screen bg-fl-bg text-fl-text flex items-center justify-center p-6 font-sans">
+          <div className="w-full max-w-sm bg-fl-surface border border-fl-border rounded-2xl p-6 space-y-5 shadow-2xl text-center">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-fl-danger-soft flex items-center justify-center text-fl-danger">
               <AlertTriangle className="w-7 h-7" />
             </div>
 
             <div className="space-y-1.5">
-              <h1 className="text-[20px] font-bold text-white tracking-tight">
+              <h1 className="text-xl font-bold text-fl-text tracking-tight">
                 FieldLog Needed a Restart
               </h1>
-              <p className="text-[13px] text-[#8E8E93] leading-relaxed">
+              <p className="text-xs text-fl-muted leading-relaxed">
                 A display error prevented the screen from loading. Tap Reload below to get right back to your work logs.
               </p>
               {this.state.errorMessage && (
-                <p className="text-[11px] font-mono text-[#636366] bg-black/40 rounded-[10px] p-2 mt-2 break-words">
+                <p className="text-[11px] font-mono text-fl-muted bg-fl-surface-2 rounded-xl p-2.5 mt-2 break-words">
                   {this.state.errorMessage}
                 </p>
               )}
@@ -77,7 +77,7 @@ export class ErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="w-full py-3 bg-[#0A84FF] hover:bg-[#0071E3] text-white font-semibold rounded-[12px] text-[15px] flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 bg-fl-accent hover:bg-fl-accent-hover text-fl-accent-fg font-semibold rounded-xl text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Reload App</span>
@@ -86,7 +86,7 @@ export class ErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleResetCacheAndReload}
-                className="w-full py-2.5 bg-[#2C2C2E] hover:bg-[#38383A] text-[#FF453A] font-medium rounded-[12px] text-[13px] flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                className="w-full min-h-[42px] py-2.5 bg-fl-surface-2 hover:bg-fl-danger-soft text-fl-danger font-semibold rounded-xl text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear Corrupted Cache & Reload</span>

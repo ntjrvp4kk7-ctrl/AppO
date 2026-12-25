@@ -331,9 +331,34 @@ async function startServer() {
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+      },
       appType: 'spa',
     });
+
+    // Vite 8 @vite/client still attempts transport.connect() to port 24678 even when hmr/ws are false.
+    // Keep updateStyle/removeStyle/createHotContext working while skipping the disabled WebSocket connect.
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const transformed = await vite.transformRequest('/@vite/client');
+        if (transformed && typeof transformed.code === 'string') {
+          const patched = transformed.code.replace(
+            /transport\.connect\(createHMRHandler\(handleMessage\)\);?/,
+            '/* HMR WebSocket disabled in middleware mode */'
+          );
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          return res.send(patched);
+        }
+      } catch (err) {
+        console.warn('Could not patch /@vite/client, falling back to default middleware:', err);
+      }
+      next();
+    });
+
     app.use(vite.middlewares);
   } else {
     // If dist/index.html is missing (e.g. Render ran without explicit npm run build), auto-build it now

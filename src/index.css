@@ -1,87 +1,200 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-fl-bg: var(--fl-bg);
+  --color-fl-surface: var(--fl-surface);
+  --color-fl-surface-2: var(--fl-surface-2);
+  --color-fl-surface-hover: var(--fl-surface-hover);
+  --color-fl-border: var(--fl-border);
+  --color-fl-border-strong: var(--fl-border-strong);
+  --color-fl-text: var(--fl-text);
+  --color-fl-text-secondary: var(--fl-text-secondary);
+  --color-fl-muted: var(--fl-muted);
+  --color-fl-accent: var(--fl-accent);
+  --color-fl-accent-hover: var(--fl-accent-hover);
+  --color-fl-accent-fg: var(--fl-accent-fg);
+  --color-fl-accent-soft: var(--fl-accent-soft);
+  --color-fl-success: var(--fl-success);
+  --color-fl-success-soft: var(--fl-success-soft);
+  --color-fl-warning: var(--fl-warning);
+  --color-fl-warning-soft: var(--fl-warning-soft);
+  --color-fl-danger: var(--fl-danger);
+  --color-fl-danger-soft: var(--fl-danger-soft);
+  --color-fl-glass: var(--fl-glass);
+}
 
 @layer base {
-  :root {
-    --ios-bg: #000000;
-    --ios-card: #1c1c1e;
-    --ios-card-secondary: #2c2c2e;
-    --ios-separator: #38383a;
-    --ios-blue: #0a84ff;
-    --ios-green: #30d158;
-    --ios-orange: #ff9f0a;
-    --ios-red: #ff453a;
-    --ios-gray: #8e8e93;
-    --ios-gray2: #636366;
-    --ios-gray3: #48484a;
-    --ios-gray4: #3a3a3c;
-    --ios-gray5: #2c2c2e;
-    --ios-gray6: #1c1c1e;
+  /* Theme 1: Daylight Craft (Default Crisp Architectural Light) */
+  :root,
+  [data-theme="daylight"] {
+    --fl-bg: #f3f5f8;
+    --fl-surface: #ffffff;
+    --fl-surface-2: #edf0f5;
+    --fl-surface-hover: #e5eaf1;
+    --fl-border: #dde3ec;
+    --fl-border-strong: #c8d1df;
+    --fl-text: #111827;
+    --fl-text-secondary: #374151;
+    --fl-muted: #64748b;
+    --fl-accent: #2563eb;
+    --fl-accent-hover: #1d4ed8;
+    --fl-accent-fg: #ffffff;
+    --fl-accent-soft: rgba(37, 99, 235, 0.1);
+    --fl-success: #059669;
+    --fl-success-soft: rgba(5, 150, 105, 0.12);
+    --fl-warning: #d97706;
+    --fl-warning-soft: rgba(217, 119, 6, 0.12);
+    --fl-danger: #dc2626;
+    --fl-danger-soft: rgba(220, 38, 38, 0.1);
+    --fl-glass: rgba(255, 255, 255, 0.88);
+    --fl-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03);
+  }
+
+  /* Theme 2: Carbon & Amber (Rugged Dark Steel) */
+  [data-theme="carbon"] {
+    --fl-bg: #0e1217;
+    --fl-surface: #161c24;
+    --fl-surface-2: #1e2631;
+    --fl-surface-hover: #26303e;
+    --fl-border: #283241;
+    --fl-border-strong: #39465a;
+    --fl-text: #f3f6fa;
+    --fl-text-secondary: #cbd5e1;
+    --fl-muted: #8b9bb0;
+    --fl-accent: #f59e0b;
+    --fl-accent-hover: #d97706;
+    --fl-accent-fg: #0e1217;
+    --fl-accent-soft: rgba(245, 158, 11, 0.14);
+    --fl-success: #22c55e;
+    --fl-success-soft: rgba(34, 197, 94, 0.14);
+    --fl-warning: #fbbf24;
+    --fl-warning-soft: rgba(251, 191, 36, 0.14);
+    --fl-danger: #f87171;
+    --fl-danger-soft: rgba(248, 113, 113, 0.14);
+    --fl-glass: rgba(22, 28, 36, 0.88);
+    --fl-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Theme 3: Slate Forest (Deep Pine & Jade) */
+  [data-theme="emerald"] {
+    --fl-bg: #0c1311;
+    --fl-surface: #141f1c;
+    --fl-surface-2: #1c2a26;
+    --fl-surface-hover: #243631;
+    --fl-border: #253832;
+    --fl-border-strong: #355048;
+    --fl-text: #eef7f4;
+    --fl-text-secondary: #c5dad3;
+    --fl-muted: #83a399;
+    --fl-accent: #10b981;
+    --fl-accent-hover: #059669;
+    --fl-accent-fg: #062118;
+    --fl-accent-soft: rgba(16, 185, 129, 0.15);
+    --fl-success: #34d399;
+    --fl-success-soft: rgba(52, 211, 153, 0.15);
+    --fl-warning: #f59e0b;
+    --fl-warning-soft: rgba(245, 158, 11, 0.15);
+    --fl-danger: #fb7185;
+    --fl-danger-soft: rgba(251, 113, 133, 0.15);
+    --fl-glass: rgba(20, 31, 28, 0.88);
+    --fl-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Theme 4: Warm Sandstone (Editorial Workshop Light) */
+  [data-theme="sand"] {
+    --fl-bg: #f6f2eb;
+    --fl-surface: #fffdf9;
+    --fl-surface-2: #efe8dc;
+    --fl-surface-hover: #e6dccb;
+    --fl-border: #e2d8c7;
+    --fl-border-strong: #cfc1aa;
+    --fl-text: #1f1a14;
+    --fl-text-secondary: #4a4035;
+    --fl-muted: #786b5b;
+    --fl-accent: #c2410c;
+    --fl-accent-hover: #9a3412;
+    --fl-accent-fg: #fffdf9;
+    --fl-accent-soft: rgba(194, 65, 12, 0.1);
+    --fl-success: #15803d;
+    --fl-success-soft: rgba(21, 128, 61, 0.11);
+    --fl-warning: #b45309;
+    --fl-warning-soft: rgba(180, 83, 9, 0.12);
+    --fl-danger: #b91c1c;
+    --fl-danger-soft: rgba(185, 28, 28, 0.1);
+    --fl-glass: rgba(255, 253, 249, 0.88);
+    --fl-shadow-card: 0 1px 2px rgba(31, 26, 20, 0.05), 0 4px 12px rgba(31, 26, 20, 0.03);
+  }
+
+  html {
+    background-color: var(--fl-bg);
+    color: var(--fl-text);
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", system-ui, sans-serif;
+    font-family: var(--font-sans);
+    background-color: var(--fl-bg);
+    color: var(--fl-text);
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.dark body {
+    letter-spacing: 0.005em;
   }
 
   .font-mono-numbers {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Mono", Menlo, monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* iOS Safe Areas */
+.fl-card {
+  background-color: var(--fl-surface);
+  border: 1px solid var(--fl-border);
+  box-shadow: var(--fl-shadow-card);
+}
+
+.fl-glass {
+  background-color: var(--fl-glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Safe Areas */
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 16px);
+  padding-bottom: env(safe-area-inset-bottom, 12px);
 }
 .pt-safe {
-  padding-top: env(safe-area-inset-top, 12px);
-}
-
-/* iOS Glassmorphic Materials */
-.ios-glass {
-  background-color: rgba(28, 28, 30, 0.85);
-  backdrop-filter: blur(20px) saturate(190%);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
-}
-
-.ios-glass-bar {
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(25px) saturate(200%);
-  -webkit-backdrop-filter: blur(25px) saturate(200%);
-}
-
-.ios-card {
-  background-color: #1c1c1e;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.ios-card-row {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  transition: background-color 0.15s ease;
-}
-
-.ios-card-row:active {
-  background-color: rgba(255, 255, 255, 0.05);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(142, 142, 147, 0.3);
+  background: var(--fl-border-strong);
   border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Structured grid layout for photos in print unit cards */
@@ -110,7 +223,6 @@
     margin: 10mm 12mm 12mm 12mm;
   }
 
-  /* Reset all scrolling/clipping constraints */
   html, body, #root {
     background-color: #ffffff !important;
     color: #0f172a !important;
@@ -124,7 +236,6 @@
     padding: 0 !important;
   }
 
-  /* Hide entire interactive app UI in print */
   .no-print,
   #app-interactive-shell,
   header,
@@ -135,7 +246,6 @@
     display: none !important;
   }
 
-  /* Show the dedicated print document */
   .print-document {
     display: block !important;
     background: #ffffff !important;
@@ -147,7 +257,6 @@
     overflow: visible !important;
   }
 
-  /* PAGE 1: The Time & Signatures */
   .pdf-page-1 {
     page-break-after: always !important;
     break-after: page !important;
@@ -158,7 +267,6 @@
     padding: 10px 0 20px 0 !important;
   }
 
-  /* PAGE 2+: Dedicated Unit Pages (1 page per unit) */
   .pdf-page-2,
   .pdf-unit-page {
     page-break-before: always !important;
@@ -176,7 +284,6 @@
     background: #ffffff !important;
   }
 
-  /* Parent container of photos inside .print-unit-card in structured grid */
   .print-unit-card .photo-grid,
   .print-unit-card .photos-container,
   .print-unit-card-photos,
@@ -186,7 +293,6 @@
     gap: 10px !important;
   }
 
-  /* Prevent image stretching and enforce clean page flow */
   .print-unit-card img,
   .pdf-unit-page img {
     object-fit: contain !important;
