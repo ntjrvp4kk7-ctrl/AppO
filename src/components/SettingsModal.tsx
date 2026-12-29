@@ -14,6 +14,8 @@ import {
   Palette,
   Sun,
   Moon,
+  LayoutGrid,
+  ScanSearch,
 } from 'lucide-react';
 import { UserAccount, DailyWorkLog } from '../types/worklog';
 import {
@@ -21,14 +23,18 @@ import {
   restoreFromSnapshot,
   WorkLogSnapshot,
 } from '../utils/storage';
-import { APP_THEMES, AppThemeId } from '../utils/theme';
+import { APP_THEMES, APP_LAYOUTS, AppThemeId, AppLayoutId } from '../utils/theme';
 
 interface SettingsModalProps {
   isOpen: boolean;
   profile: UserAccount;
   isLoggedIn: boolean;
+  activeLayout?: AppLayoutId;
+  onSelectLayout?: (layoutId: AppLayoutId) => void;
   activeTheme?: AppThemeId;
   onSelectTheme?: (themeId: AppThemeId) => void;
+  autoDescribePhotos?: boolean;
+  onToggleAutoDescribePhotos?: () => void;
   onClose: () => void;
   onSaveProfile: (profile: UserAccount) => void;
   onOpenAuth: () => void;
@@ -44,8 +50,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   profile,
   isLoggedIn,
+  activeLayout = 'split',
+  onSelectLayout,
   activeTheme = 'daylight',
   onSelectTheme,
+  autoDescribePhotos = true,
+  onToggleAutoDescribePhotos,
   onClose,
   onSaveProfile,
   onOpenAuth,
@@ -146,12 +156,89 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-6 bg-fl-bg">
-          {/* Theme Switcher */}
+          {/* Workspace Layout Switcher */}
+          {onSelectLayout && (
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-fl-muted px-1 flex items-center gap-1.5">
+                <LayoutGrid className="w-3.5 h-3.5 text-fl-accent" />
+                <span>Workspace Layout</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {APP_LAYOUTS.map((layout) => {
+                  const selected = layout.id === activeLayout;
+                  return (
+                    <button
+                      key={layout.id}
+                      type="button"
+                      onClick={() => onSelectLayout(layout.id)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        selected
+                          ? 'border-fl-accent ring-2 ring-fl-accent/25 bg-fl-accent-soft'
+                          : 'border-fl-border bg-fl-surface hover:border-fl-border-strong'
+                      }`}
+                    >
+                      <span className="text-xs font-bold text-fl-text block truncate">
+                        {layout.name}
+                      </span>
+                      <span className="text-[11px] text-fl-muted block truncate mt-0.5">
+                        {layout.bestFor}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Auto-Describe Uploaded Photos Option */}
+          {onToggleAutoDescribePhotos && (
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-fl-muted px-1 flex items-center gap-1.5">
+                <ScanSearch className="w-3.5 h-3.5 text-fl-accent" />
+                <span>Photo Inspection</span>
+              </div>
+              <div
+                role="switch"
+                aria-checked={autoDescribePhotos}
+                tabIndex={0}
+                onClick={onToggleAutoDescribePhotos}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onToggleAutoDescribePhotos();
+                  }
+                }}
+                className="bg-fl-surface rounded-2xl border border-fl-border p-4 flex items-center justify-between gap-3 cursor-pointer select-none"
+              >
+                <div className="min-w-0">
+                  <span className="text-sm font-bold text-fl-text block">
+                    Auto-Describe Uploaded Photos
+                  </span>
+                  <span className="text-xs text-fl-muted block mt-0.5">
+                    Detects cracks, holes & estimated sizes when photos are uploaded (skipped when a unit has no photos)
+                  </span>
+                </div>
+                <div
+                  className={`w-[46px] h-[26px] rounded-full p-[3px] transition-colors relative shrink-0 ${
+                    autoDescribePhotos ? 'bg-fl-accent' : 'bg-fl-border-strong'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+                      autoDescribePhotos ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Color Palette Switcher */}
           {onSelectTheme && (
             <div className="space-y-2">
               <div className="text-xs font-bold text-fl-muted px-1 flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5 text-fl-accent" />
-                <span>App Theme & Look</span>
+                <span>Color Palette</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {APP_THEMES.map((t) => {

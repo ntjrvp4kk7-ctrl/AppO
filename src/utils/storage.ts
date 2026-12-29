@@ -137,12 +137,8 @@ export function sanitizeLog(raw: any): DailyWorkLog | null {
     : Array.isArray(raw.units)
     ? raw.units
         .filter((u: any) => u && typeof u === 'object')
-        .map((u: any, idx: number) => ({
-          id: typeof u.id === 'string' && u.id ? u.id : `unit-${raw.date}-${idx}`,
-          unitNumber: typeof u.unitNumber === 'string' ? u.unitNumber : String(u.unitNumber || ''),
-          paintColor: typeof u.paintColor === 'string' ? u.paintColor : '',
-          notes: typeof u.notes === 'string' ? u.notes : '',
-          photos: Array.isArray(u.photos)
+        .map((u: any, idx: number) => {
+          const safePhotos: UnitPhoto[] = Array.isArray(u.photos)
             ? u.photos
                 .filter((p: any) => p && typeof p === 'object' && typeof p.dataUrl === 'string')
                 .map((p: any, pIdx: number) => ({
@@ -152,13 +148,47 @@ export function sanitizeLog(raw: any): DailyWorkLog | null {
                   timestamp: typeof p.timestamp === 'string' ? p.timestamp : new Date().toISOString(),
                   caption: typeof p.caption === 'string' ? p.caption : undefined,
                 }))
-            : [],
-          isCompleted: Boolean(u.isCompleted),
-          startTime: typeof u.startTime === 'string' ? u.startTime : undefined,
-          endTime: typeof u.endTime === 'string' ? u.endTime : undefined,
-          timerRunning: Boolean(u.timerRunning),
-          timerStartedAt: typeof u.timerStartedAt === 'number' ? u.timerStartedAt : undefined,
-        }))
+            : [];
+          const hasPhotos = safePhotos.length > 0;
+          const validAnalysis =
+            hasPhotos &&
+            u.photoAnalysis &&
+            typeof u.photoAnalysis === 'object' &&
+            typeof u.photoAnalysis.description === 'string'
+              ? {
+                  description: u.photoAnalysis.description,
+                  damages: Array.isArray(u.photoAnalysis.damages)
+                    ? u.photoAnalysis.damages
+                        .filter((d: any) => d && typeof d === 'object')
+                        .map((d: any) => ({
+                          item: String(d.item || ''),
+                          estimatedSize: String(d.estimatedSize || ''),
+                          repairStep: String(d.repairStep || ''),
+                        }))
+                    : [],
+                  photoCount: Number(u.photoAnalysis.photoCount) || safePhotos.length,
+                  analyzedAt:
+                    typeof u.photoAnalysis.analyzedAt === 'string'
+                      ? u.photoAnalysis.analyzedAt
+                      : new Date().toISOString(),
+                }
+              : undefined;
+
+          return {
+            id: typeof u.id === 'string' && u.id ? u.id : `unit-${raw.date}-${idx}`,
+            unitNumber: typeof u.unitNumber === 'string' ? u.unitNumber : String(u.unitNumber || ''),
+            paintColor: typeof u.paintColor === 'string' ? u.paintColor : '',
+            notes: typeof u.notes === 'string' ? u.notes : '',
+            photos: safePhotos,
+            isCompleted: Boolean(u.isCompleted),
+            startTime: typeof u.startTime === 'string' ? u.startTime : undefined,
+            endTime: typeof u.endTime === 'string' ? u.endTime : undefined,
+            timerRunning: Boolean(u.timerRunning),
+            timerStartedAt: typeof u.timerStartedAt === 'number' ? u.timerStartedAt : undefined,
+            photoAnalysis: validAnalysis,
+            autoPresetNotes: hasPhotos && typeof u.autoPresetNotes === 'string' ? u.autoPresetNotes : undefined,
+          };
+        })
     : [];
 
   const status: DailyWorkLog['status'] =

@@ -6,6 +6,19 @@ export interface UnitPhoto {
   caption?: string;
 }
 
+export interface PhotoDamageItem {
+  item: string;
+  estimatedSize: string;
+  repairStep: string;
+}
+
+export interface PhotoDamageAnalysis {
+  description: string;
+  damages: PhotoDamageItem[];
+  photoCount: number;
+  analyzedAt: string;
+}
+
 export interface UnitWork {
   id: string;
   unitNumber: string; // e.g. "Unit 304", "Apt 12B"
@@ -17,6 +30,8 @@ export interface UnitWork {
   endTime?: string; // Left time e.g. "15:30" or "03:30 PM"
   timerRunning?: boolean; // Live unit timer active
   timerStartedAt?: number; // Epoch timestamp (ms) when unit timer started
+  photoAnalysis?: PhotoDamageAnalysis; // AI damage & size findings (only present when photos exist)
+  autoPresetNotes?: string; // Tracks last auto-preset text so manual edits are never clobbered
 }
 
 export interface TimeSection {

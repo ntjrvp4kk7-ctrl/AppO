@@ -1,7 +1,9 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -316,6 +318,192 @@ app.post('/api/worklogs', authMiddleware, (req, res) => {
   database.logs[userId] = logs;
   saveDatabase(database);
   res.json({ success: true, count: logs.length });
+});
+
+// Analyze uploaded unit photos with Gemini to identify drywall/wall damage, estimated sizes, and repair description
+const DATA_URL_IMAGE_RE = /^data:(image\/(?:jpeg|jpg|png|webp|gif|heic|heif));base64,([A-Za-z0-9+/=\s]+)$/i;
+const MAX_PHOTOS_PER_ANALYSIS = 6;
+const MAX_SINGLE_PHOTO_BASE64_CHARS = 8 * 1024 * 1024; // ~6MB decoded
+
+function getGeminiClient() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || !apiKey.trim()) {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey: apiKey.trim(),
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+app.post('/api/photos/describe', async (req, res) => {
+  try {
+    const { photos, unitNumber, paintColor } = req.body || {};
+
+    if (!Array.isArray(photos) || photos.length === 0) {
+      return res.status(400).json({ error: 'At least one uploaded photo is required to generate a description.' });
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'Photo analysis is not configured yet. Please check GEMINI_API_KEY in Settings > Secrets.',
+      });
+    }
+
+    const boundedPhotos = photos.slice(0, MAX_PHOTOS_PER_ANALYSIS);
+    const contentBlocks = [];
+    let beforeCount = 0;
+    let afterCount = 0;
+
+    for (let i = 0; i < boundedPhotos.length; i++) {
+      const item = boundedPhotos[i];
+      if (!item || typeof item.dataUrl !== 'string') {
+        return res.status(400).json({ error: 'Invalid photo payload.' });
+      }
+      const match = item.dataUrl.trim().match(DATA_URL_IMAGE_RE);
+      if (!match) {
+        return res.status(400).json({ error: 'Photos must be valid base64-encoded images.' });
+      }
+      const rawMime = match[1].toLowerCase();
+      const mimeType = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+      const base64Data = match[2].replace(/\s+/g, '');
+      if (base64Data.length > MAX_SINGLE_PHOTO_BASE64_CHARS) {
+        return res.status(413).json({ error: 'One of the uploaded photos is too large to analyze.' });
+      }
+
+      const photoType = item.type === 'after' ? 'after' : 'before';
+      if (photoType === 'before') beforeCount++;
+      else afterCount++;
+
+      contentBlocks.push({
+        type: 'text',
+        text: `Photo #${i + 1} (${photoType === 'before' ? 'BEFORE damage / prep' : 'AFTER completed repair'}):`,
+      });
+      contentBlocks.push({
+        type: 'image',
+        mime_type: mimeType,
+        data: base64Data,
+      });
+    }
+
+    const safeUnit = typeof unitNumber === 'string' ? unitNumber.trim().slice(0, 80) : '';
+    const safeColor = typeof paintColor === 'string' ? paintColor.trim().slice(0, 80) : '';
+
+    const promptText = [
+      'Inspect the attached apartment turnover / paint & patch jobsite photo(s).',
+      safeUnit ? `Unit reference: ${safeUnit}.` : '',
+      safeColor ? `Paint color noted: ${safeColor}.` : '',
+      `Photo mix: ${beforeCount} before photo(s), ${afterCount} after photo(s).`,
+      'Identify all visible wall, ceiling, drywall, trim, or door issues (such as holes, drywall damage, cracks, nail pops, scuffs, stains, peeling paint, or completed patch/paint finishes).',
+      'For every visible defect (holes, cracks, patches, scuffs, etc.), estimate its approximate size in inches or feet (e.g. "~2 in drywall hole", "~8 in hairline crack", "~12 x 10 in patch area") based on visual context like outlets, trim, door frames, or texture.',
+      'Return a practical, concise field-log preset description (1-2 sentences) ready to save directly into the technician notes, plus an itemized list of detected issues with estimated sizes and repair actions.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    contentBlocks.push({ type: 'text', text: promptText });
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction:
+        'You are a practical apartment maintenance and drywall/paint turnover estimator. Write clear, grounded, no-fluff field log descriptions based strictly on what is visible in the photos. Always include approximate dimensions (inches/feet) for holes, cracks, and damaged areas when visible. Never invent damage that is not shown.',
+      input: contentBlocks,
+      store: false,
+      generation_config: {
+        thinking_level: 'low',
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            description: {
+              type: 'string',
+              description:
+                'Ready-to-use 1-2 sentence field work description summarizing visible cracks, holes, approximate sizes, and repair/paint work needed or completed.',
+            },
+            damages: {
+              type: 'array',
+              description: 'List of individual issues or completed repairs spotted in the photos.',
+              items: {
+                type: 'object',
+                properties: {
+                  item: {
+                    type: 'string',
+                    description: 'Short label of the issue or area, e.g. "Drywall hole", "Wall crack", "Corner scuff".',
+                  },
+                  estimatedSize: {
+                    type: 'string',
+                    description: 'Estimated size in inches/feet, e.g. "~3 in x 2 in", "~10 in long", "Small (~0.5 in)".',
+                  },
+                  repairStep: {
+                    type: 'string',
+                    description: 'Concise action, e.g. "Patch with hot mud, sand smooth & roll paint".',
+                  },
+                },
+                required: ['item', 'estimatedSize', 'repairStep'],
+              },
+            },
+          },
+          required: ['description', 'damages'],
+        },
+      },
+    });
+
+    const rawText = interaction.output_text?.trim();
+    if (!rawText) {
+      return res.status(502).json({ error: 'Photo analysis returned an empty response. Please try again.' });
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      return res.status(502).json({ error: 'Could not parse photo analysis result. Please try again.' });
+    }
+
+    const description =
+      typeof parsed.description === 'string' ? parsed.description.trim() : '';
+    const damages = Array.isArray(parsed.damages)
+      ? parsed.damages
+          .filter((d) => d && typeof d === 'object')
+          .slice(0, 12)
+          .map((d) => ({
+            item: String(d.item || 'Surface area').trim(),
+            estimatedSize: String(d.estimatedSize || 'See photo').trim(),
+            repairStep: String(d.repairStep || 'Prep, patch & paint').trim(),
+          }))
+      : [];
+
+    if (!description) {
+      return res.status(502).json({ error: 'No description could be generated from these photos.' });
+    }
+
+    return res.json({
+      description,
+      damages,
+      photoCount: boundedPhotos.length,
+      analyzedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('Error analyzing photos with Gemini:', err);
+    const status = Number(err?.status || err?.statusCode) || 500;
+    if (status === 403 || status === 401) {
+      return res.status(status).json({
+        error: 'Gemini API key permission issue. Please verify GEMINI_API_KEY in Settings > Secrets.',
+      });
+    }
+    if (status === 429) {
+      return res.status(429).json({
+        error: 'Photo analysis rate limit reached. Please wait a moment and try again.',
+      });
+    }
+    return res.status(500).json({
+      error: 'Could not analyze uploaded photos right now. Please try again.',
+    });
+  }
 });
 
 // Health check for Render.com
