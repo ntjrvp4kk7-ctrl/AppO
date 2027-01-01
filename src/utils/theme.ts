@@ -33,26 +33,26 @@ export const APP_LAYOUTS: AppLayoutOption[] = [
   {
     id: 'split',
     name: 'Split Studio',
-    bestFor: 'Balanced daily view',
-    description: 'Week calendar on top with shift hours side-by-side next to your unit cards.',
+    bestFor: 'Full detail view',
+    description: 'Full week calendar, expanded shift hours card, and complete unit cards.',
   },
   {
     id: 'focus',
     name: 'Field Focus',
-    bestFor: 'One-handed & fast photos',
-    description: 'Slim collapsible shift ribbon so units and photo capture sit right up front.',
+    bestFor: 'Photo-first & thumb speed',
+    description: 'Compact date bar & shift ribbon with camera capture and units right up front.',
   },
   {
     id: 'sidebar',
     name: 'Sidebar Desk',
-    bestFor: 'Multi-unit overview',
-    description: 'Left week rail with every day at a glance and a wide two-column unit grid.',
+    bestFor: 'Left day rail + tabs',
+    description: 'Vertical Mon–Sun rail along the left edge with dedicated Units & Hours views.',
   },
   {
     id: 'compact',
     name: 'Compact List',
-    bestFor: 'High-volume turnovers',
-    description: 'Inline shift bar above expandable unit rows for scanning lots of units fast.',
+    bestFor: 'Fast multi-unit ledger',
+    description: 'Tight shift ledger bar above collapsed checklist rows that expand on tap.',
   },
 ];
 

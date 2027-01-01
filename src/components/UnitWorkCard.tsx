@@ -32,6 +32,7 @@ interface UnitWorkCardProps {
   autoDescribePhotos?: boolean;
   compactMode?: boolean;
   focusMode?: boolean;
+  railMode?: boolean;
   onUpdateUnit: (updated: UnitWork) => void;
   onDeleteUnit: (unitId: string) => void;
   onOpenPhotoViewer: (photo: UnitPhoto, unitLabel: string) => void;
@@ -42,6 +43,7 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
   autoDescribePhotos = true,
   compactMode = false,
   focusMode = false,
+  railMode = false,
   onUpdateUnit,
   onDeleteUnit,
   onOpenPhotoViewer,
@@ -54,7 +56,10 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
   const [isProcessing, setIsProcessing] = useState<'before' | 'after' | null>(null);
   const [isAnalyzingPhotos, setIsAnalyzingPhotos] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [isCompactExpanded, setIsCompactExpanded] = useState<boolean>(() => !unit.unitNumber);
+  const [isCompactExpanded, setIsCompactExpanded] = useState<boolean>(
+    () => !unit.unitNumber && (!unit.photos || unit.photos.length === 0) && !unit.notes
+  );
+  const [focusTimerOpen, setFocusTimerOpen] = useState<boolean>(() => Boolean(unit.timerRunning));
 
   // Track latest unit & request sequence so async photo analysis never overwrites manual edits or deleted photos
   const latestUnitRef = useRef<UnitWork>(unit);
@@ -701,11 +706,39 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
         </div>
       </div>
 
-      {/* Focus mode puts Photos right after notes for instant field capture; default puts Timer then Photos */}
+      {/* Focus mode puts Photos right after notes and tucks Timer into a 1-tap expandable bar */}
       {focusMode ? (
         <>
           {photoGridSection}
-          {timerSection}
+          <div className="pt-3 border-t border-fl-border">
+            <button
+              type="button"
+              onClick={() => setFocusTimerOpen((prev) => !prev)}
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-fl-surface-2/80 hover:bg-fl-surface-hover flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock className="w-4 h-4 text-fl-accent shrink-0" />
+                <span className="text-xs font-bold text-fl-text truncate">
+                  Unit Timer
+                </span>
+                {unit.timerRunning ? (
+                  <span className="text-xs font-bold text-fl-success font-mono-numbers">
+                    · {formatElapsedSeconds(elapsedSeconds)}
+                  </span>
+                ) : unit.startTime ? (
+                  <span className="text-xs text-fl-muted font-mono-numbers truncate">
+                    · {formatTime12h(unit.startTime)}–{unit.endTime ? formatTime12h(unit.endTime) : 'Active'}
+                  </span>
+                ) : null}
+              </div>
+              {focusTimerOpen ? (
+                <ChevronUp className="w-4 h-4 text-fl-muted shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-fl-muted shrink-0" />
+              )}
+            </button>
+            {focusTimerOpen && <div className="pt-3">{timerSection}</div>}
+          </div>
         </>
       ) : (
         <>
@@ -902,7 +935,7 @@ export const UnitWorkCard: React.FC<UnitWorkCardProps> = ({
 
   // Standard Card (Split Studio, Field Focus, Sidebar Desk)
   return (
-    <article className="fl-card rounded-2xl p-4 sm:p-5 space-y-4">
+    <article className={`fl-card rounded-2xl space-y-4 ${railMode ? 'p-3.5 sm:p-5' : 'p-4 sm:p-5'}`}>
       {hiddenFileInputs}
 
       {/* Header: Unit Title, Unboxed Metadata, Delete Button */}

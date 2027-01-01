@@ -830,19 +830,124 @@ export default function App() {
     </section>
   );
 
+  // Compact single-row Date & Day-Off bar (used in Field Focus & Compact List for instant mobile density)
+  const compactDateAndOffBar = (
+    <section className="fl-card rounded-2xl p-3 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => handleShiftDay(-1)}
+            aria-label="Previous day"
+            className="min-w-[38px] min-h-[38px] rounded-xl bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <ChevronLeft className="w-4 h-4 stroke-[2.4]" />
+          </button>
+          <div className="px-1.5 min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-base font-extrabold text-fl-text tracking-tight truncate">
+                {isViewingToday ? 'Today' : selectedDayShort}
+              </span>
+              <span
+                className={`text-[11px] font-semibold shrink-0 ${
+                  activeLog.didNotWork
+                    ? 'text-fl-warning'
+                    : activeLog.status === 'Submitted' || activeLog.status === 'Approved'
+                    ? 'text-fl-success'
+                    : 'text-fl-muted'
+                }`}
+              >
+                {activeLog.didNotWork
+                  ? '· Off'
+                  : activeLog.status === 'Approved'
+                  ? '· Approved'
+                  : activeLog.status === 'Submitted'
+                  ? '· Submitted'
+                  : `· ${(Number(activeLog.time?.totalHours) || 0).toFixed(1)}h`}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleShiftDay(1)}
+            aria-label="Next day"
+            className="min-w-[38px] min-h-[38px] rounded-xl bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <ChevronRight className="w-4 h-4 stroke-[2.4]" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(activeLog.didNotWork)}
+          onClick={() => handleToggleDidNotWork(currentDate)}
+          className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            activeLog.didNotWork
+              ? 'bg-fl-warning text-white border-fl-warning'
+              : 'bg-fl-surface-2 text-fl-text-secondary border-fl-border hover:border-fl-border-strong'
+          }`}
+        >
+          <CalendarOff className="w-3.5 h-3.5" />
+          <span>{activeLog.didNotWork ? 'Day Off' : 'Mark Off'}</span>
+        </button>
+      </div>
+
+      {/* Slim 7-day quick strip */}
+      <div className="grid grid-cols-7 gap-1 pt-0.5">
+        {currentWeekDays.map((d) => {
+          const isSelected = d.dateStr === currentDate;
+          return (
+            <button
+              key={d.dateStr}
+              type="button"
+              onClick={() => selectDate(d.dateStr)}
+              className={`min-h-[38px] rounded-lg flex flex-col items-center justify-center transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-fl-accent text-fl-accent-fg'
+                  : 'bg-fl-surface-2/60 text-fl-text-secondary hover:bg-fl-surface-hover'
+              }`}
+            >
+              <span className="text-[10px] font-bold leading-none">
+                {d.dayAbbr.slice(0, 1)} {d.dayNum}
+              </span>
+              <span className="h-1 mt-1 flex items-center">
+                {d.hasData && (
+                  <span
+                    className={`w-1 h-1 rounded-full ${
+                      isSelected ? 'bg-fl-accent-fg' : 'bg-fl-success'
+                    }`}
+                  />
+                )}
+                {!d.hasData && d.isDayOff && (
+                  <span
+                    className={`w-1 h-1 rounded-full ${
+                      isSelected ? 'bg-fl-accent-fg/75' : 'bg-fl-warning'
+                    }`}
+                  />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   // Render the active Today workspace according to the chosen layout
   const renderTodayWorkspace = () => {
-    // 1. FIELD FOCUS LAYOUT: Centered single-column flow with collapsible Shift Hours ribbon & photo-first Unit cards
+    // 1. FIELD FOCUS LAYOUT: Streamlined photo-first single-column workspace (compact top bar, big camera/unit focus)
     if (layoutId === 'focus') {
       return (
-        <div className="max-w-2xl mx-auto space-y-5 animate-in fade-in duration-150">
-          {weekCalendarStrip}
-          <div key={currentDate} className="space-y-5">
-            {dayHeaderSection}
+        <div className="max-w-2xl mx-auto space-y-4 animate-in fade-in duration-150">
+          {compactDateAndOffBar}
+
+          <div key={currentDate} className="space-y-4">
             {activeLog.didNotWork ? (
               dayOffSection
             ) : (
               <>
+                {/* Collapsible Shift Ribbon */}
                 <TimeSectionEditor
                   key={currentDate}
                   variant="ribbon"
@@ -850,28 +955,65 @@ export default function App() {
                   onTimeChange={(updatedTime) => handleTimeChange(currentDate, updatedTime)}
                 />
 
-                <div className="space-y-4">
-                  {unitsToolbar}
-                  {safeUnits.length > 0 ? (
-                    <div className="space-y-4">
-                      {safeUnits.map((unit) => (
-                        <UnitWorkCard
-                          key={`${currentDate}-${unit.id}`}
-                          unit={unit}
-                          focusMode
-                          autoDescribePhotos={autoDescribePhotos}
-                          onUpdateUnit={(updatedUnit) => handleUpdateUnit(currentDate, updatedUnit)}
-                          onDeleteUnit={(unitId) => handleDeleteUnit(currentDate, unitId)}
-                          onOpenPhotoViewer={(photo, unitLabel) =>
-                            setViewingPhoto({ photo, unitLabel, date: currentDate })
-                          }
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    emptyUnitsState
-                  )}
+                {/* Thumb-Friendly Quick Action Deck */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAddUnit(currentDate)}
+                    className="flex-1 min-h-[46px] px-4 py-2.5 rounded-2xl bg-fl-accent hover:bg-fl-accent-hover text-fl-accent-fg text-sm font-bold flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.8]" />
+                    <span>Add Unit</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopyFromYesterday(currentDate)}
+                    title="Copy unit numbers & scope from previous day"
+                    className="min-h-[46px] px-3.5 py-2.5 rounded-2xl bg-fl-surface border border-fl-border hover:border-fl-border-strong text-fl-text text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-fl-accent" />
+                    <span>Copy Prev</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleAutoDescribePhotos}
+                    aria-pressed={autoDescribePhotos}
+                    title="Auto-describe uploaded photos"
+                    className={`min-h-[46px] min-w-[46px] px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                      autoDescribePhotos
+                        ? 'bg-fl-accent-soft border-fl-accent/40 text-fl-accent'
+                        : 'bg-fl-surface border-fl-border text-fl-muted'
+                    }`}
+                  >
+                    <ScanSearch className="w-4 h-4" />
+                    <span className="hidden sm:inline">
+                      {autoDescribePhotos ? 'Auto-Scan On' : 'Auto-Scan Off'}
+                    </span>
+                  </button>
                 </div>
+
+                {/* Photo-First Unit Cards */}
+                {safeUnits.length > 0 ? (
+                  <div className="space-y-4">
+                    {safeUnits.map((unit) => (
+                      <UnitWorkCard
+                        key={`${currentDate}-${unit.id}`}
+                        unit={unit}
+                        focusMode
+                        autoDescribePhotos={autoDescribePhotos}
+                        onUpdateUnit={(updatedUnit) => handleUpdateUnit(currentDate, updatedUnit)}
+                        onDeleteUnit={(unitId) => handleDeleteUnit(currentDate, unitId)}
+                        onOpenPhotoViewer={(photo, unitLabel) =>
+                          setViewingPhoto({ photo, unitLabel, date: currentDate })
+                        }
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  emptyUnitsState
+                )}
 
                 {submitShiftButton}
               </>
@@ -881,18 +1023,18 @@ export default function App() {
       );
     }
 
-    // 2. COMPACT LIST LAYOUT: Inline horizontal shift bar + high-density expandable unit rows
+    // 2. COMPACT LIST LAYOUT: Tight ledger bar + dense collapsed checklist rows for fast multi-unit days
     if (layoutId === 'compact') {
       return (
-        <div className="space-y-5 animate-in fade-in duration-150">
-          {weekCalendarStrip}
-          <div key={currentDate} className="space-y-5">
-            {dayHeaderSection}
+        <div className="space-y-3.5 animate-in fade-in duration-150">
+          {compactDateAndOffBar}
+
+          <div key={currentDate} className="space-y-3.5">
             {activeLog.didNotWork ? (
               dayOffSection
             ) : (
               <>
-                <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+                <div className="flex flex-col lg:flex-row lg:items-stretch gap-3">
                   <div className="flex-1">
                     <TimeSectionEditor
                       key={currentDate}
@@ -905,7 +1047,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleSubmitDay(currentDate)}
-                      className="min-h-[52px] px-5 bg-fl-success hover:opacity-95 text-white font-bold rounded-2xl text-xs active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                      className="min-h-[46px] px-5 bg-fl-success hover:opacity-95 text-white font-bold rounded-2xl text-xs active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Check className="w-4 h-4 stroke-[2.8]" />
                       <span>Submit {isViewingToday ? 'Today' : selectedDayShort}</span>
@@ -913,10 +1055,46 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="space-y-3">
-                  {unitsToolbar}
+                {/* Dense Ledger Checklist Card */}
+                <section className="fl-card rounded-2xl overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-fl-border bg-fl-surface-2/40 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-baseline gap-2">
+                      <h2 className="text-xs font-extrabold text-fl-text tracking-tight">
+                        Unit Ledger ({safeUnits.length})
+                      </h2>
+                      <span className="text-[11px] text-fl-muted">
+                        Tap a row to expand
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleToggleAutoDescribePhotos}
+                        aria-pressed={autoDescribePhotos}
+                        className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                          autoDescribePhotos
+                            ? 'bg-fl-accent-soft border-fl-accent/40 text-fl-accent'
+                            : 'bg-fl-surface border-fl-border text-fl-muted'
+                        }`}
+                      >
+                        <ScanSearch className="w-3 h-3" />
+                        <span>Auto: {autoDescribePhotos ? 'On' : 'Off'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopyFromYesterday(currentDate)}
+                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-fl-surface border border-fl-border text-fl-text-secondary text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <Copy className="w-3 h-3 text-fl-accent" />
+                        <span>Copy Prev</span>
+                      </button>
+                    </div>
+                  </div>
+
                   {safeUnits.length > 0 ? (
-                    <div className="fl-card rounded-2xl overflow-hidden divide-y divide-fl-border">
+                    <div className="divide-y divide-fl-border">
                       {safeUnits.map((unit) => (
                         <UnitWorkCard
                           key={`${currentDate}-${unit.id}`}
@@ -932,9 +1110,21 @@ export default function App() {
                       ))}
                     </div>
                   ) : (
-                    emptyUnitsState
+                    <div className="px-4 py-8 text-center text-xs text-fl-muted">
+                      No units logged for {isViewingToday ? 'today' : selectedDayShort} yet.
+                    </div>
                   )}
-                </div>
+
+                  {/* Inline Bottom Ledger Add-Unit Row */}
+                  <button
+                    type="button"
+                    onClick={() => handleAddUnit(currentDate)}
+                    className="w-full min-h-[46px] px-4 py-2.5 border-t border-fl-border bg-fl-surface-2/35 hover:bg-fl-accent-soft text-fl-accent text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.6]" />
+                    <span>Add Unit Row</span>
+                  </button>
+                </section>
               </>
             )}
           </div>
@@ -942,26 +1132,113 @@ export default function App() {
       );
     }
 
-    // 3. SIDEBAR DESK LAYOUT: Left desktop week rail (rendered at shell level) + wide 2-column unit grid
+    // 3. SIDEBAR DESK LAYOUT: Real vertical Mon–Sun left rail on BOTH Mobile (60px rail) AND Desktop (276px sidebar)
     if (layoutId === 'sidebar') {
       return (
-        <div className="space-y-5 animate-in fade-in duration-150">
-          {/* Show horizontal week calendar on mobile/tablet where sidebar rail is hidden */}
-          <div className="lg:hidden">{weekCalendarStrip}</div>
+        <div className="flex items-start gap-2.5 sm:gap-4 lg:block animate-in fade-in duration-150">
+          {/* Mobile & Tablet Vertical Left Day Rail */}
+          <aside
+            aria-label="Week day rail"
+            className="lg:hidden w-[60px] shrink-0 sticky top-[68px] fl-card rounded-2xl p-1.5 flex flex-col gap-1"
+          >
+            <div className="grid grid-cols-2 gap-0.5 pb-1 border-b border-fl-border">
+              <button
+                type="button"
+                onClick={() => handleShiftDay(-7)}
+                aria-label="Previous week"
+                className="min-h-[28px] rounded-lg hover:bg-fl-surface-2 text-fl-accent flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleShiftDay(7)}
+                aria-label="Next week"
+                className="min-h-[28px] rounded-lg hover:bg-fl-surface-2 text-fl-accent flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-          <div key={currentDate} className="space-y-5">
-            {dayHeaderSection}
+            {currentWeekDays.map((d) => {
+              const isSelected = d.dateStr === currentDate;
+              return (
+                <button
+                  key={d.dateStr}
+                  type="button"
+                  onClick={() => selectDate(d.dateStr)}
+                  className={`min-h-[48px] w-full rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer active:scale-[0.96] ${
+                    isSelected
+                      ? 'bg-fl-accent text-fl-accent-fg shadow-xs'
+                      : 'text-fl-text-secondary hover:bg-fl-surface-2'
+                  }`}
+                >
+                  <span
+                    className={`text-[9px] font-bold leading-none ${
+                      isSelected ? 'opacity-85' : 'text-fl-muted'
+                    }`}
+                  >
+                    {d.dayAbbr}
+                  </span>
+                  <span className="text-sm font-extrabold font-mono-numbers leading-tight mt-0.5">
+                    {d.dayNum}
+                  </span>
+                  <span
+                    className={`text-[9px] font-mono-numbers leading-none mt-0.5 ${
+                      isSelected
+                        ? 'text-fl-accent-fg/90'
+                        : d.isDayOff
+                        ? 'text-fl-warning font-bold'
+                        : d.hours > 0
+                        ? 'text-fl-success font-bold'
+                        : 'text-fl-muted/60'
+                    }`}
+                  >
+                    {d.isDayOff ? 'Off' : d.hours > 0 ? `${d.hours.toFixed(0)}h` : '·'}
+                  </span>
+                </button>
+              );
+            })}
+          </aside>
 
-            {activeLog.didNotWork ? (
-              dayOffSection
-            ) : (
-              <>
-                {/* Mobile segmented switch between Units and Shift Hours */}
-                <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-xl bg-fl-surface-2 border border-fl-border">
+          {/* Right Workspace Pane (Next to mobile left rail on < lg, or inside desktop main pane on lg+) */}
+          <div key={currentDate} className="flex-1 min-w-0 space-y-4 lg:space-y-5">
+            {/* Compact Header on mobile next to rail, Full Header on desktop */}
+            <div className="lg:hidden fl-card rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h1 className="text-lg font-extrabold text-fl-text tracking-tight truncate leading-tight">
+                    {isViewingToday ? 'Today' : selectedDayShort}
+                  </h1>
+                  <span className="text-[11px] text-fl-muted block truncate">
+                    {activeLog.didNotWork
+                      ? 'Off Duty · 0.0 hrs'
+                      : `${(Number(activeLog.time?.totalHours) || 0).toFixed(1)} hrs · ${safeUnits.length} unit${safeUnits.length === 1 ? '' : 's'}`}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeLog.didNotWork)}
+                  onClick={() => handleToggleDidNotWork(currentDate)}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeLog.didNotWork
+                      ? 'bg-fl-warning text-white border-fl-warning'
+                      : 'bg-fl-surface-2 text-fl-text-secondary border-fl-border'
+                  }`}
+                >
+                  <CalendarOff className="w-3.5 h-3.5" />
+                  <span>{activeLog.didNotWork ? 'Off' : 'Day Off'}</span>
+                </button>
+              </div>
+
+              {!activeLog.didNotWork && (
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-fl-surface-2 border border-fl-border">
                   <button
                     type="button"
                     onClick={() => setSidebarMobilePanel('units')}
-                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       sidebarMobilePanel === 'units'
                         ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
                         : 'text-fl-muted'
@@ -972,19 +1249,27 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSidebarMobilePanel('hours')}
-                    className={`min-h-[40px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       sidebarMobilePanel === 'hours'
                         ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
                         : 'text-fl-muted'
                     }`}
                   >
-                    Shift Hours ({(Number(activeLog.time?.totalHours) || 0).toFixed(1)}h)
+                    Hours ({(Number(activeLog.time?.totalHours) || 0).toFixed(1)}h)
                   </button>
                 </div>
+              )}
+            </div>
 
-                {/* Desktop horizontal shift toolbar (always visible on lg+, toggled on mobile) */}
-                <div className={sidebarMobilePanel === 'hours' ? 'block' : 'hidden lg:block'}>
-                  <div className="flex flex-col xl:flex-row xl:items-center gap-3">
+            <div className="hidden lg:block">{dayHeaderSection}</div>
+
+            {activeLog.didNotWork ? (
+              dayOffSection
+            ) : (
+              <>
+                {/* Shift Hours pane (tabbed on mobile, horizontal bar on desktop) */}
+                <div className={sidebarMobilePanel === 'hours' ? 'block space-y-3' : 'hidden lg:block'}>
+                  <div className="flex flex-col xl:flex-row xl:items-stretch gap-3">
                     <div className="flex-1">
                       <TimeSectionEditor
                         key={currentDate}
@@ -997,7 +1282,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleSubmitDay(currentDate)}
-                        className="min-h-[52px] px-5 bg-fl-success hover:opacity-95 text-white font-bold rounded-2xl text-xs active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+                        className="min-h-[48px] px-5 bg-fl-success hover:opacity-95 text-white font-bold rounded-2xl text-xs active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Check className="w-4 h-4 stroke-[2.8]" />
                         <span>Submit {isViewingToday ? 'Today' : selectedDayShort}</span>
@@ -1006,15 +1291,16 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Spacious 2-column Unit Grid on desktop */}
-                <div className={sidebarMobilePanel === 'units' ? 'space-y-4' : 'hidden lg:block lg:space-y-4'}>
+                {/* Units pane (tabbed on mobile, 2-column grid on desktop) */}
+                <div className={sidebarMobilePanel === 'units' ? 'space-y-3.5' : 'hidden lg:block lg:space-y-4'}>
                   {unitsToolbar}
                   {safeUnits.length > 0 ? (
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 sm:gap-4 items-start">
                       {safeUnits.map((unit) => (
                         <UnitWorkCard
                           key={`${currentDate}-${unit.id}`}
                           unit={unit}
+                          railMode
                           autoDescribePhotos={autoDescribePhotos}
                           onUpdateUnit={(updatedUnit) => handleUpdateUnit(currentDate, updatedUnit)}
                           onDeleteUnit={(unitId) => handleDeleteUnit(currentDate, unitId)}
@@ -1035,7 +1321,7 @@ export default function App() {
       );
     }
 
-    // 4. SPLIT STUDIO LAYOUT (Default): Top week strip + 2-column sticky Shift Hours & Units
+    // 4. SPLIT STUDIO LAYOUT (Default): Top full week strip + full day header + expanded Shift Hours & Units
     return (
       <div className="space-y-6 animate-in fade-in duration-150">
         {weekCalendarStrip}
@@ -1473,7 +1759,7 @@ export default function App() {
             >
               <LayoutGrid className="w-4 h-4 text-fl-accent" />
               <span className="hidden sm:inline">{activeLayoutMeta.name}</span>
-              <span className="sm:hidden">Layout</span>
+              <span className="sm:hidden">{activeLayoutMeta.name.split(' ')[0]}</span>
             </button>
 
             <button
@@ -1681,7 +1967,7 @@ export default function App() {
           </aside>
 
           {/* Right Main Workspace */}
-          <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-5 pb-24 md:pb-12">
+          <main className="flex-1 min-w-0 px-2.5 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-24 md:pb-12">
             <div className="max-w-6xl mx-auto">{mainTabContent}</div>
           </main>
         </div>

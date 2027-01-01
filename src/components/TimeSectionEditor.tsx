@@ -160,42 +160,63 @@ export const TimeSectionEditor: React.FC<TimeSectionEditorProps> = ({
     );
   }
 
-  // Layout: Compact List — horizontal single-row shift toolbar
+  // Layout: Compact List & Sidebar Desk — compact contractor timesheet bar (mobile grid + desktop row)
   if (variant === 'bar') {
     return (
-      <section className="fl-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-fl-muted">In</span>
+      <section className="fl-card rounded-2xl overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-fl-border bg-fl-surface-2/40 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Clock className="w-3.5 h-3.5 text-fl-accent shrink-0" />
+            <span className="text-xs font-bold text-fl-text truncate">Shift Ledger</span>
+            <span className="text-[11px] text-fl-muted font-mono-numbers hidden sm:inline">
+              · {formatTime12h(safeStart)} – {formatTime12h(safeEnd)}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5 shrink-0">
+            <span className="text-base font-extrabold text-fl-text font-mono-numbers leading-none">
+              {safeTotal.toFixed(1)}
+              <span className="text-[11px] font-semibold text-fl-muted ml-0.5">hrs</span>
+            </span>
+            {safeOt > 0 && (
+              <span className="text-[11px] font-semibold text-fl-warning font-mono-numbers">
+                +{safeOt.toFixed(1)} OT
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-fl-border">
+          <div className="px-3 py-2.5 flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-semibold text-fl-muted">In</span>
             <input
               type="time"
               aria-label="Clock In Time"
               value={safeStart}
               onChange={(e) => handleStartChange(e.target.value)}
-              className="min-h-[38px] bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent font-bold text-xs px-2.5 py-1 rounded-xl border border-fl-border font-mono-numbers cursor-pointer"
+              className="min-h-[34px] bg-fl-surface-2 text-fl-accent font-bold text-xs px-2 py-1 rounded-lg border border-fl-border font-mono-numbers cursor-pointer max-w-[106px]"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-fl-muted">Out</span>
+          <div className="px-3 py-2.5 flex items-center justify-between gap-1.5 border-l border-fl-border sm:border-l-0">
+            <span className="text-[11px] font-semibold text-fl-muted">Out</span>
             <input
               type="time"
               aria-label="Clock Out Time"
               value={safeEnd}
               onChange={(e) => handleEndChange(e.target.value)}
-              className="min-h-[38px] bg-fl-surface-2 hover:bg-fl-surface-hover text-fl-accent font-bold text-xs px-2.5 py-1 rounded-xl border border-fl-border font-mono-numbers cursor-pointer"
+              className="min-h-[34px] bg-fl-surface-2 text-fl-accent font-bold text-xs px-2 py-1 rounded-lg border border-fl-border font-mono-numbers cursor-pointer max-w-[106px]"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-fl-muted">Lunch</span>
-            <div className="flex items-center bg-fl-surface-2 p-0.5 rounded-xl border border-fl-border gap-0.5">
+          <div className="col-span-2 sm:col-span-1 px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-fl-muted">Lunch</span>
+            <div className="flex items-center bg-fl-surface-2 p-0.5 rounded-lg border border-fl-border gap-0.5">
               {[0, 30, 60].map((mins) => (
                 <button
                   key={mins}
                   type="button"
                   onClick={() => handleLunchToggle(mins)}
-                  className={`min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[30px] px-2.5 py-0.5 text-[11px] font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
                     safeLunch === mins
                       ? 'bg-fl-surface text-fl-text shadow-xs border border-fl-border'
                       : 'text-fl-muted hover:text-fl-text'
@@ -206,21 +227,6 @@ export const TimeSectionEditor: React.FC<TimeSectionEditorProps> = ({
               ))}
             </div>
           </div>
-        </div>
-
-        <div className="flex items-baseline gap-2 ml-auto">
-          <span className="text-xs text-fl-muted font-mono-numbers hidden md:inline">
-            {formatTime12h(safeStart)} – {formatTime12h(safeEnd)}
-          </span>
-          <span className="text-xl font-extrabold text-fl-text font-mono-numbers">
-            {safeTotal.toFixed(1)}
-            <span className="text-xs font-semibold text-fl-muted ml-1">hrs</span>
-          </span>
-          {safeOt > 0 && (
-            <span className="text-xs font-semibold text-fl-warning font-mono-numbers">
-              +{safeOt.toFixed(1)}h OT
-            </span>
-          )}
         </div>
       </section>
     );
