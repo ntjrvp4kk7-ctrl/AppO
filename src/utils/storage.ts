@@ -690,7 +690,7 @@ export function generateBossEmailContent(
           ? ` (Arrived: ${formatTime12h(u.startTime)} – Left: ${formatTime12h(u.endTime)})`
           : '';
         unitSummaries.push(
-          `• [${dateStr}] ${u.unitNumber}${unitTimeStr}: ${u.paintColor || 'Standard'} | ${u.notes || 'Patched and painted'} (${beforeCount} before pics, ${afterCount} after pics)`
+          `• [${dateStr}] ${u.unitNumber}${unitTimeStr}: ${u.paintColor || 'Standard'} | ${(u.notes || '').trim() || 'No description.'} (${beforeCount} before pics, ${afterCount} after pics)`
         );
       });
 

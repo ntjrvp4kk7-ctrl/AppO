@@ -140,12 +140,12 @@ export function generateStandaloneHtmlReport({
       <section class="unit-section page-break">
         <div class="unit-header">
           <div>
-            <div class="unit-tag">UNIT ${idx + 1} OF ${unitList.length} · PROOF OF WORK</div>
+            <div class="unit-tag">UNIT ${idx + 1} OF ${unitList.length}</div>
             <h2 class="unit-title">${escapeHtml(unit.unitNumber || `Unit #${idx + 1}`)}</h2>
             <div class="unit-badges">
               ${unit.paintColor ? `<span class="badge badge-gray">Paint: ${escapeHtml(unit.paintColor)}</span>` : ''}
-              ${unit.startTime ? `<span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; font-weight: bold;">⏱️ Arrived: ${formatTime12h(unit.startTime)} – Left: ${formatTime12h(unit.endTime)}</span>` : ''}
-              <span class="badge badge-green">✓ Finished, Painted & Cleaned</span>
+              ${unit.startTime ? `<span class="badge" style="background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; font-weight: bold;">${formatTime12h(unit.startTime)}${unit.endTime ? ` – ${formatTime12h(unit.endTime)}` : ''}</span>` : ''}
+              ${unit.isCompleted ? `<span class="badge badge-green">Completed</span>` : ''}
             </div>
           </div>
           <div class="unit-date-box">
@@ -155,12 +155,12 @@ export function generateStandaloneHtmlReport({
         </div>
 
         <div class="scope-box">
-          <div class="scope-label">REPAIRS & WORK COMPLETED:</div>
+          <div class="scope-label">DESCRIPTION</div>
           <div class="scope-text">
             ${
               unit.notes && unit.notes.trim().length > 0
-                ? escapeHtml(unit.notes)
-                : 'Found small drywall damage and nail holes, patched with mud, sanded smooth flush, rolled matching paint, wiped down baseboards and cleaned floor.'
+                ? escapeHtml(unit.notes.trim())
+                : '<span style="color:#94a3b8;font-style:italic;">No description.</span>'
             }
           </div>
         </div>
@@ -169,7 +169,7 @@ export function generateStandaloneHtmlReport({
           <!-- BEFORE PHOTOS SECTION -->
           <div class="photo-category before-section">
             <div class="category-header text-rose">
-              <span>[BEFORE · DAMAGE & PREP PHOTOS]</span>
+              <span>Before Photos</span>
               <span class="badge-count">${beforePhotos.length} photo${beforePhotos.length === 1 ? '' : 's'}</span>
             </div>
             ${beforePhotosHtml}
@@ -178,7 +178,7 @@ export function generateStandaloneHtmlReport({
           <!-- AFTER PHOTOS SECTION -->
           <div class="photo-category after-section">
             <div class="category-header text-emerald">
-              <span>[AFTER · PAINTED & CLEANED PHOTOS]</span>
+              <span>After Photos</span>
               <span class="badge-count">${afterPhotos.length} photo${afterPhotos.length === 1 ? '' : 's'}</span>
             </div>
             ${afterPhotosHtml}
@@ -186,8 +186,7 @@ export function generateStandaloneHtmlReport({
         </div>
 
         <div class="unit-footer-bar">
-          <span>Technician: <strong>${escapeHtml(profile.workerName || 'Coleby Braddy')}</strong></span>
-          <span class="text-emerald">✓ Walls Patched • Paint Blended • Floors Cleaned</span>
+          <span>Technician: <strong>${escapeHtml(profile.workerName || 'Technician')}</strong></span>
           <span>Date: ${date}</span>
         </div>
       </section>`;

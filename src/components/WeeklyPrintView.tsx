@@ -233,31 +233,40 @@ export const WeeklyPrintView: React.FC<WeeklyPrintViewProps> = ({
             className="print-unit-card pdf-unit-page border-b-2 border-slate-900 pb-6 mb-6 pt-4"
             style={{ pageBreakBefore: 'always', breakBefore: 'page' }}
           >
-            {/* Header */}
-            <div className="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-end">
+            <div className="bg-slate-900 text-white px-5 py-3 border-b-4 border-blue-600 flex justify-between items-center mb-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                UNIT {idx + 1} OF {unitList.length} · {dayName}
+              </span>
+              <span className="text-[11px] text-slate-300 font-mono">{date}</span>
+            </div>
+
+            <div className="border-b border-slate-200 pb-3 mb-4 flex justify-between items-end">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                  PAGE {pageNum} OF {totalPages} · UNIT WORK & PHOTO PROOF
-                </span>
-                <h2 className="text-2xl font-black uppercase tracking-tight text-slate-950 mt-1">
+                <h2 className="text-2xl font-black tracking-tight text-slate-950">
                   {unit.unitNumber || `Unit #${idx + 1}`}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2 mt-1">
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-600">
                   {unit.paintColor && (
-                    <span className="text-xs text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 font-semibold">
+                    <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 font-semibold text-slate-800">
                       Paint: {unit.paintColor}
                     </span>
                   )}
                   {unit.startTime && (
-                    <span className="text-xs text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 font-bold font-mono">
-                      ⏱️ Arrived: {formatTime12h(unit.startTime)} – Left: {formatTime12h(unit.endTime)}
+                    <span className="text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 font-semibold font-mono">
+                      {formatTime12h(unit.startTime)}{unit.endTime ? ` – ${formatTime12h(unit.endTime)}` : ''}
                     </span>
                   )}
-                  <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    ✓ Completed & Cleaned
+                  <span className="text-slate-500">
+                    {safePhotos.length} photo{safePhotos.length === 1 ? '' : 's'}
                   </span>
                 </div>
               </div>
+
+              {unit.isCompleted && (
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                  Completed
+                </span>
+              )}
 
               <div className="text-right">
                 <span className="text-xs font-bold text-slate-700 block">
@@ -269,16 +278,16 @@ export const WeeklyPrintView: React.FC<WeeklyPrintViewProps> = ({
               </div>
             </div>
 
-            {/* Notes */}
+            {/* Description */}
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 text-xs">
-              <span className="font-bold text-slate-800 uppercase block mb-1">
-                Damage Repaired & Work Scope:
+              <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px] block mb-1">
+                Description
               </span>
-              <p className="text-slate-700">
-                {unit.notes && unit.notes.trim().length > 0
-                  ? unit.notes
-                  : 'Wall damage patched with hot mud, sanded flush, painted with matching color, and floors swept/wiped clean.'}
-              </p>
+              {unit.notes && unit.notes.trim().length > 0 ? (
+                <p className="text-slate-800 whitespace-pre-wrap">{unit.notes.trim()}</p>
+              ) : (
+                <p className="text-slate-400 italic">No description.</p>
+              )}
             </div>
 
             {/* Full-width Ungrouped Before & After Sections */}
@@ -342,10 +351,9 @@ export const WeeklyPrintView: React.FC<WeeklyPrintViewProps> = ({
               </div>
             </div>
 
-            {/* Quality & Cleanliness Verification Bar */}
-            <div className="mt-4 border border-slate-200 rounded p-2 text-[11px] text-slate-700 flex justify-between items-center">
-              <span>Technician: <strong>{profile.workerName}</strong></span>
-              <span className="text-emerald-700 font-semibold">✓ Wall Mudded, Painted & Floors Cleaned</span>
+            {/* Footer */}
+            <div className="mt-4 border-t border-slate-200 pt-2 text-[10px] text-slate-400 flex justify-between items-center">
+              <span>FieldLog · {unit.unitNumber || `Unit #${idx + 1}`}</span>
               <span>Page {pageNum} of {totalPages}</span>
             </div>
           </div>

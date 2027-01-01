@@ -59,13 +59,13 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
     },
     {
       stepNumber: 3,
-      kicker: 'Step 3 of 4 · Photo Proofs',
-      title: 'Photo Proofs & Counts',
+      kicker: 'Step 3 of 4 · Photos',
+      title: 'Before & After Photos',
       icon: Camera,
       iconStyle: 'bg-fl-success-soft text-fl-success',
-      headline: 'Before & After Photo Proof for Inspections',
+      headline: 'Before & After Photos for Every Unit',
       description:
-        'Snap damage photos before patching and painted photos after finishing. Photos are compressed cleanly for fast exports while keeping counts visible.',
+        'Snap damage photos before patching and finished photos after painting. Photos are compressed cleanly for fast exports while keeping counts visible.',
       highlights: [
         { label: 'Live Photo Counts', desc: 'See exact Before and After photo counts per unit' },
         { label: 'Camera or Files', desc: 'Snap live with camera or select multiple from Camera Roll' },
@@ -80,7 +80,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
       iconStyle: 'bg-fl-accent text-fl-accent-fg',
       headline: 'PDF Reports, 1-Tap Email & Offline HTML',
       description:
-        'Generate an official PDF with a 12-hour timesheet on Page 1 plus full photo proof pages, or send the complete schedule directly in an email or text.',
+        'Generate an official PDF with a 12-hour timesheet on Page 1 plus full unit photo pages, or send the complete schedule directly in an email or text.',
       highlights: [
         { label: 'Official PDF Report', desc: 'Page 1 timesheet table + dedicated unit photo pages' },
         { label: '1-Tap Email', desc: 'Timesheet and totals written directly into the email body' },

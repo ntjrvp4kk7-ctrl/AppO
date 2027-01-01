@@ -281,7 +281,7 @@ export const WeeklyReportTab: React.FC<WeeklyReportTabProps> = ({
         </div>
 
         <div className="fl-card rounded-2xl p-4 text-center">
-          <span className="text-xs font-medium text-fl-muted block">Photo Proofs</span>
+          <span className="text-xs font-medium text-fl-muted block">Photos</span>
           <span className="text-2xl sm:text-3xl font-extrabold text-fl-success font-mono-numbers tracking-tight block mt-1">
             {totalPhotosCount}
           </span>
